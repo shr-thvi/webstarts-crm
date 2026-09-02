@@ -6,8 +6,8 @@
 
 // ============================================================================
 // 1. CONSTANTS & STAGES CONFIGURATION
-// ============================================================================
-const STAGES = ['NEW', 'CONTACTED', 'REPLIED', 'QUALIFIED', 'PROPOSAL', 'NEGOTIATION', 'WON'];
+const DEFAULT_STAGES = ['NEW', 'CONTACTED', 'REPLIED', 'QUALIFIED', 'PROPOSAL', 'NEGOTIATION', 'WON'];
+let STAGES = [...DEFAULT_STAGES];
 const STORAGE_KEY = 'samyoj_sales_board_v3';
 
 // Date Offset Utility Helper (defined ahead for seed data)
@@ -1042,17 +1042,93 @@ const SEED_LEADS = [
 ];
 
 // ============================================================================
+const STORAGE_KEY_STAGES = 'samyoj_stages_v2';
+const STORAGE_KEY_TASKS = 'samyoj_tasks_v2';
+
+const SEED_TASKS = [
+  {
+    id: 'task-1',
+    title: 'Prepare tailored Figma audit of mobile checkout flow',
+    leadId: 'lead-109', // Rohit Sharma (Shopino)
+    dueDate: getRelativeDateOffset(1),
+    priority: 'high',
+    completed: false,
+    createdAt: new Date().toISOString()
+  },
+  {
+    id: 'task-2',
+    title: 'Draft SLA warranty clause for warehouse fleet contract',
+    leadId: 'lead-122', // Rajesh Singhania (Singhania Logistics)
+    dueDate: getRelativeDateOffset(0),
+    priority: 'high',
+    completed: false,
+    createdAt: new Date().toISOString()
+  },
+  {
+    id: 'task-3',
+    title: 'Send demo video link and propose 20-min call',
+    leadId: 'lead-110', // Gaurav Khanna (LogiSmart)
+    dueDate: getRelativeDateOffset(0),
+    priority: 'medium',
+    completed: false,
+    createdAt: new Date().toISOString()
+  },
+  {
+    id: 'task-4',
+    title: 'Review legal MSA master agreement clauses',
+    leadId: 'lead-123', // Devika Pillai (CoreSaaS)
+    dueDate: getRelativeDateOffset(0),
+    priority: 'high',
+    completed: false,
+    createdAt: new Date().toISOString()
+  },
+  {
+    id: 'task-5',
+    title: 'Update agency sales deck with 2026 enterprise case studies',
+    leadId: '',
+    dueDate: getRelativeDateOffset(2),
+    priority: 'medium',
+    completed: false,
+    createdAt: new Date().toISOString()
+  },
+  {
+    id: 'task-6',
+    title: 'Send High-Fidelity Figma design file for Phase 1',
+    leadId: 'lead-126', // Alok Gupta (PrimeFin Loans)
+    dueDate: getRelativeDateOffset(4),
+    priority: 'low',
+    completed: false,
+    createdAt: new Date().toISOString()
+  },
+  {
+    id: 'task-7',
+    title: 'Draft Q4 re-engagement follow-up list for cold accounts',
+    leadId: '',
+    dueDate: getRelativeDateOffset(3),
+    priority: 'low',
+    completed: true,
+    createdAt: new Date().toISOString()
+  }
+];
+
+// ============================================================================
 // 2. APPLICATION STATE
 // ============================================================================
 const state = {
   leads: loadLeadsFromStorage(),
-  currentView: 'board', // 'board' | 'table' | 'followups' | 'review' | 'lost'
+  stages: loadStagesFromStorage(),
+  tasks: loadTasksFromStorage(),
+  taskFilter: 'all', // 'all' | 'today' | 'high' | 'leads' | 'completed'
+  currentView: 'board', // 'board' | 'table' | 'followups' | 'tasks' | 'review' | 'lost'
   activeFilter: 'all',  // 'all' | 'needs-attention' | 'waiting-client' | 'hot-leads' | 'overdue'
   searchQuery: '',
   selectedLeadId: null,
   draggedLeadId: null,
   activeComposerType: 'message'
 };
+
+// Keep STAGES in sync with state.stages
+STAGES = state.stages;
 
 // ============================================================================
 // 3. STORAGE & INITIALIZATION
@@ -1077,8 +1153,45 @@ function saveLeadsToStorage() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state.leads));
 }
 
-function saveLeadsToStorage() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state.leads));
+function loadStagesFromStorage() {
+  const saved = localStorage.getItem(STORAGE_KEY_STAGES);
+  if (saved) {
+    try {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed) && parsed.length >= 2) {
+        return parsed;
+      }
+    } catch (e) {
+      console.warn('Failed to parse saved stages, using defaults.', e);
+    }
+  }
+  localStorage.setItem(STORAGE_KEY_STAGES, JSON.stringify(DEFAULT_STAGES));
+  return [...DEFAULT_STAGES];
+}
+
+function saveStagesToStorage() {
+  localStorage.setItem(STORAGE_KEY_STAGES, JSON.stringify(state.stages));
+  STAGES = state.stages;
+}
+
+function loadTasksFromStorage() {
+  const saved = localStorage.getItem(STORAGE_KEY_TASKS);
+  if (saved) {
+    try {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed)) {
+        return parsed;
+      }
+    } catch (e) {
+      console.warn('Failed to parse saved tasks, using defaults.', e);
+    }
+  }
+  localStorage.setItem(STORAGE_KEY_TASKS, JSON.stringify(SEED_TASKS));
+  return [...SEED_TASKS];
+}
+
+function saveTasksToStorage() {
+  localStorage.setItem(STORAGE_KEY_TASKS, JSON.stringify(state.tasks));
 }
 
 // ============================================================================
@@ -1194,6 +1307,7 @@ function renderApp() {
   renderBoardView();
   renderTableView();
   renderFollowupsView();
+  renderTasksView();
   renderReviewView();
   renderLostView();
   checkNextActionAlerts();
@@ -1300,27 +1414,185 @@ function checkNextActionAlerts() {
 // ============================================================================
 function renderBoardView() {
   const activeLeads = getFilteredActiveLeads();
+  const boardCanvas = document.getElementById('boardCanvas');
+  if (!boardCanvas) return;
 
-  // Reset columns
-  STAGES.forEach(stage => {
-    const listEl = document.getElementById(`list-${stage}`);
-    const countEl = document.getElementById(`count-${stage}`);
-    const valEl = document.getElementById(`val-${stage}`);
-    if (listEl) listEl.innerHTML = '';
-    
+  boardCanvas.innerHTML = '';
+
+  const stageClassMap = {
+    NEW: 'stage-new',
+    CONTACTED: 'stage-contacted',
+    REPLIED: 'stage-replied',
+    QUALIFIED: 'stage-qualified',
+    PROPOSAL: 'stage-proposal',
+    NEGOTIATION: 'stage-negotiation',
+    WON: 'stage-won'
+  };
+
+  state.stages.forEach((stage) => {
     const stageLeads = activeLeads.filter(l => l.stage === stage);
     const stageTotalVal = stageLeads.reduce((acc, l) => acc + (Number(l.value) || 0), 0);
+    const isCustom = !['NEW', 'WON'].includes(stage);
+    const tagClass = stageClassMap[stage] || 'stage-qualified';
 
-    if (countEl) countEl.textContent = stageLeads.length;
-    if (valEl) valEl.textContent = formatCurrency(stageTotalVal);
+    const col = document.createElement('div');
+    col.className = 'board-column';
+    col.setAttribute('data-stage', stage);
 
+    col.innerHTML = `
+      <div class="column-header">
+        <div class="col-title-wrap">
+          <span class="stage-tag ${tagClass}">${escapeHtml(stage)}</span>
+          <span class="column-count" id="count-${escapeHtml(stage)}">${stageLeads.length}</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 4px;">
+          <span class="column-value" id="val-${escapeHtml(stage)}">${formatCurrency(stageTotalVal)}</span>
+          ${isCustom ? `
+            <button type="button" class="col-kebab-btn" title="Stage options (Delete / Rename)" data-stage="${escapeHtml(stage)}">⋮</button>
+          ` : ''}
+        </div>
+      </div>
+      <div class="cards-list" id="list-${stage}" data-stage="${stage}"></div>
+    `;
+
+    if (isCustom) {
+      const kebabBtn = col.querySelector('.col-kebab-btn');
+      if (kebabBtn) {
+        kebabBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openStageOptionsMenu(stage, kebabBtn);
+        });
+      }
+    }
+
+    const cardsList = col.querySelector('.cards-list');
     stageLeads.forEach(lead => {
       const cardEl = createBoardLeadCard(lead);
-      listEl.appendChild(cardEl);
+      cardsList.appendChild(cardEl);
     });
+
+    boardCanvas.appendChild(col);
   });
 
+  // Append Add Stage Column Slot
+  const addSlot = document.createElement('div');
+  addSlot.className = 'board-column-add-slot';
+  addSlot.id = 'btnBoardCanvasAddStageSlot';
+  addSlot.innerHTML = `
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    <span>+ Add Stage Column</span>
+  `;
+  addSlot.addEventListener('click', () => {
+    openAddStageModal();
+  });
+  boardCanvas.appendChild(addSlot);
+
   initDragAndDrop();
+  updateBoardScrollControls();
+}
+
+function openAddStageModal() {
+  const placementSelect = document.getElementById('newStagePlacement');
+  if (placementSelect) {
+    placementSelect.innerHTML = '<option value="end">At the End (before WON)</option>';
+    state.stages.forEach(s => {
+      if (s !== 'WON') {
+        const opt = document.createElement('option');
+        opt.value = `after-${s}`;
+        opt.textContent = `Insert after ${s}`;
+        placementSelect.appendChild(opt);
+      }
+    });
+  }
+  const input = document.getElementById('newStageName');
+  if (input) input.value = '';
+  openModal('modalAddStage');
+  setTimeout(() => {
+    if (input) input.focus();
+  }, 100);
+}
+
+function openStageOptionsMenu(stage, triggerBtn) {
+  const action = prompt(`Options for Stage "${stage}":\nType "delete" to remove this stage column.\nType "rename" to rename this stage.`, 'delete');
+  if (!action) return;
+
+  const normalized = action.trim().toLowerCase();
+
+  if (normalized === 'delete') {
+    const leadsInStage = state.leads.filter(l => l.stage === stage);
+    if (leadsInStage.length > 0) {
+      const confirmMove = confirm(`Stage "${stage}" has ${leadsInStage.length} active lead(s).\nMoving them to "NEW" before removing column. Continue?`);
+      if (!confirmMove) return;
+      leadsInStage.forEach(lead => {
+        lead.stage = 'NEW';
+        lead.timeline.unshift({
+          id: 't-' + Date.now(),
+          type: 'status',
+          title: `Moved from deleted stage "${stage}" to NEW`,
+          timestamp: new Date().toISOString()
+        });
+      });
+      saveLeadsToStorage();
+    }
+    state.stages = state.stages.filter(s => s !== stage);
+    saveStagesToStorage();
+    renderApp();
+    showToast(`Stage "${stage}" deleted.`, '🗑️');
+  } else if (normalized === 'rename') {
+    const newName = prompt(`Enter new name for stage "${stage}":`, stage);
+    if (newName && newName.trim() && newName.trim().toUpperCase() !== stage) {
+      const formatted = newName.trim().toUpperCase();
+      if (state.stages.includes(formatted)) {
+        alert('A stage with this name already exists!');
+        return;
+      }
+      state.stages = state.stages.map(s => s === stage ? formatted : s);
+      state.leads.forEach(lead => {
+        if (lead.stage === stage) lead.stage = formatted;
+      });
+      saveStagesToStorage();
+      saveLeadsToStorage();
+      renderApp();
+      showToast(`Stage renamed to "${formatted}".`, '✓');
+    }
+  }
+}
+
+function setupBoardScrollControls() {
+  const boardCanvas = document.getElementById('boardCanvas');
+  const btnLeft = document.getElementById('btnScrollBoardLeft');
+  const btnRight = document.getElementById('btnScrollBoardRight');
+  const btnAddStage = document.getElementById('btnAddStageBtn');
+
+  if (btnAddStage) {
+    btnAddStage.addEventListener('click', openAddStageModal);
+  }
+
+  if (btnLeft && boardCanvas) {
+    btnLeft.addEventListener('click', () => {
+      boardCanvas.scrollBy({ left: -340, behavior: 'smooth' });
+    });
+  }
+
+  if (btnRight && boardCanvas) {
+    btnRight.addEventListener('click', () => {
+      boardCanvas.scrollBy({ left: 340, behavior: 'smooth' });
+    });
+  }
+
+  if (boardCanvas) {
+    boardCanvas.addEventListener('scroll', updateBoardScrollControls);
+  }
+}
+
+function updateBoardScrollControls() {
+  const boardCanvas = document.getElementById('boardCanvas');
+  const btnLeft = document.getElementById('btnScrollBoardLeft');
+  const btnRight = document.getElementById('btnScrollBoardRight');
+  if (!boardCanvas || !btnLeft || !btnRight) return;
+
+  btnLeft.disabled = boardCanvas.scrollLeft <= 5;
+  btnRight.disabled = (boardCanvas.scrollLeft + boardCanvas.clientWidth) >= (boardCanvas.scrollWidth - 10);
 }
 
 function createBoardLeadCard(lead) {
@@ -1581,6 +1853,19 @@ function renderTableView() {
   if (!tableBody) return;
   tableBody.innerHTML = '';
 
+  const bulkStageSelect = document.getElementById('bulkStageSelect');
+  if (bulkStageSelect) {
+    const currentVal = bulkStageSelect.value;
+    bulkStageSelect.innerHTML = '<option value="">Move Stage...</option>';
+    state.stages.forEach((s, idx) => {
+      const opt = document.createElement('option');
+      opt.value = s;
+      opt.textContent = `${idx + 1}. ${s}`;
+      bulkStageSelect.appendChild(opt);
+    });
+    bulkStageSelect.value = currentVal;
+  }
+
   const activeLeads = getFilteredActiveLeads();
 
   activeLeads.forEach(lead => {
@@ -1692,6 +1977,167 @@ function renderFollowupsView() {
 }
 
 // ============================================================================
+// 8.1. DEDICATED TASKS MANAGER
+// ============================================================================
+function renderTasksView() {
+  const container = document.getElementById('tasksListContainer');
+  if (!container) return;
+
+  const allTasks = state.tasks || [];
+  const openTasks = allTasks.filter(t => !t.completed);
+  
+  // Update counts
+  const badge = document.getElementById('tasksNavBadge');
+  if (badge) badge.textContent = openTasks.length;
+  const countOpenEl = document.getElementById('tasksOpenCount');
+  if (countOpenEl) countOpenEl.textContent = openTasks.length;
+
+  const countAll = allTasks.length;
+  const countToday = allTasks.filter(t => !t.completed && t.dueDate === getRelativeDateOffset(0)).length;
+  const countHigh = allTasks.filter(t => !t.completed && t.priority === 'high').length;
+  const countLeads = allTasks.filter(t => !t.completed && Boolean(t.leadId)).length;
+  const countDone = allTasks.filter(t => t.completed).length;
+
+  const elAll = document.getElementById('countTaskAll');
+  const elToday = document.getElementById('countTaskToday');
+  const elHigh = document.getElementById('countTaskHigh');
+  const elLeads = document.getElementById('countTaskLeads');
+  const elDone = document.getElementById('countTaskDone');
+
+  if (elAll) elAll.textContent = countAll;
+  if (elToday) elToday.textContent = countToday;
+  if (elHigh) elHigh.textContent = countHigh;
+  if (elLeads) elLeads.textContent = countLeads;
+  if (elDone) elDone.textContent = countDone;
+
+  // Populate lead options in quick-add
+  const leadSelect = document.getElementById('newTaskLeadSelect');
+  if (leadSelect) {
+    const selectedVal = leadSelect.value;
+    leadSelect.innerHTML = '<option value="">Link to Lead (Optional)...</option>';
+    const activeLeads = state.leads.filter(l => l.stage !== 'LOST');
+    activeLeads.forEach(lead => {
+      const opt = document.createElement('option');
+      opt.value = lead.id;
+      opt.textContent = `${lead.name} (${lead.company})`;
+      leadSelect.appendChild(opt);
+    });
+    leadSelect.value = selectedVal;
+  }
+
+  // Filter tasks
+  const filter = state.taskFilter || 'all';
+  const filtered = allTasks.filter(t => {
+    if (filter === 'today') return !t.completed && t.dueDate === getRelativeDateOffset(0);
+    if (filter === 'high') return !t.completed && t.priority === 'high';
+    if (filter === 'leads') return !t.completed && Boolean(t.leadId);
+    if (filter === 'completed') return t.completed;
+    return true; // 'all'
+  });
+
+  container.innerHTML = '';
+  if (filtered.length === 0) {
+    container.innerHTML = `
+      <div style="text-align: center; padding: 40px; color: #94A3B8; font-size: 13px; background: #FFF; border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+        No tasks found in this view. Use the quick add bar above to schedule sales execution tasks!
+      </div>
+    `;
+    return;
+  }
+
+  filtered.forEach(task => {
+    const item = document.createElement('div');
+    item.className = `task-card-item ${task.completed ? 'completed' : ''}`;
+
+    const lead = task.leadId ? state.leads.find(l => l.id === task.leadId) : null;
+    const due = getDueDateStatus(task.dueDate);
+
+    let priorityBadge = '';
+    if (task.priority === 'high') priorityBadge = `<span class="task-priority-tag task-priority-high">● High</span>`;
+    if (task.priority === 'medium') priorityBadge = `<span class="task-priority-tag task-priority-medium">● Med</span>`;
+    if (task.priority === 'low') priorityBadge = `<span class="task-priority-tag task-priority-low">● Low</span>`;
+
+    item.innerHTML = `
+      <input type="checkbox" class="task-check" data-id="${task.id}" ${task.completed ? 'checked' : ''}>
+      <span class="task-text">${escapeHtml(task.title)}</span>
+      ${lead ? `<span class="task-lead-link" data-lead-id="${lead.id}" title="Open Lead Drawer">@${escapeHtml(lead.name)}</span>` : ''}
+      ${task.dueDate ? `<span class="task-due-badge due-${due.class}">${due.label}</span>` : ''}
+      ${priorityBadge}
+      <button type="button" class="task-delete-btn" data-id="${task.id}" title="Delete Task">×</button>
+    `;
+
+    // Click checkbox
+    item.querySelector('.task-check').addEventListener('change', (e) => {
+      task.completed = e.target.checked;
+      saveTasksToStorage();
+      renderTasksView();
+      showToast(task.completed ? 'Task completed ✓' : 'Task reopened');
+    });
+
+    // Click lead link -> open lead drawer!
+    if (lead) {
+      item.querySelector('.task-lead-link').addEventListener('click', () => {
+        openLeadDrawer(lead.id);
+      });
+    }
+
+    // Click delete
+    item.querySelector('.task-delete-btn').addEventListener('click', () => {
+      state.tasks = state.tasks.filter(t => t.id !== task.id);
+      saveTasksToStorage();
+      renderTasksView();
+      showToast('Task removed');
+    });
+
+    container.appendChild(item);
+  });
+}
+
+function setupTasksListeners() {
+  // Quick Add Task Form
+  const formQuickAdd = document.getElementById('formQuickAddTask');
+  if (formQuickAdd) {
+    formQuickAdd.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const titleInput = document.getElementById('newTaskTitle');
+      const leadSelect = document.getElementById('newTaskLeadSelect');
+      const dueInput = document.getElementById('newTaskDueDate');
+      const prioritySelect = document.getElementById('newTaskPriority');
+
+      const title = titleInput.value.trim();
+      if (!title) return;
+
+      const newTask = {
+        id: 'task-' + Date.now(),
+        title: title,
+        leadId: leadSelect.value || '',
+        dueDate: dueInput.value || getRelativeDateOffset(0),
+        priority: prioritySelect.value || 'medium',
+        completed: false,
+        createdAt: new Date().toISOString()
+      };
+
+      state.tasks.unshift(newTask);
+      saveTasksToStorage();
+      renderTasksView();
+
+      titleInput.value = '';
+      showToast('Task added to schedule! ✓');
+    });
+  }
+
+  // Filter tabs
+  document.querySelectorAll('.task-filter-pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.task-filter-pill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.taskFilter = btn.getAttribute('data-task-filter');
+      renderTasksView();
+    });
+  });
+}
+
+// ============================================================================
 // 9. WEEKLY REVIEW VIEW
 // ============================================================================
 function renderReviewView() {
@@ -1735,6 +2181,50 @@ function renderReviewView() {
     </div>
   `;
 
+  // Lost Deals Root-Cause Breakdown
+  const lostLeads = state.leads.filter(l => l.stage === 'LOST');
+  const totalLostCount = lostLeads.length;
+  const lostBadge = document.getElementById('totalLostDealsBadge');
+  if (lostBadge) lostBadge.textContent = `${totalLostCount} Lost Deals`;
+
+  const lossGrid = document.getElementById('lossReasonsBreakdownGrid');
+  if (lossGrid) {
+    if (totalLostCount === 0) {
+      lossGrid.innerHTML = '<div class="text-xs text-muted">No deals lost in this cycle.</div>';
+    } else {
+      const reasons = [
+        { key: 'Price', label: 'Price / Budget Mismatch', color: '#EF4444' },
+        { key: 'Timing', label: 'Timing / Deferred to Next Quarter', color: '#F59E0B' },
+        { key: 'Competitor', label: 'Competitor / In-house Assignment', color: '#6366F1' },
+        { key: 'No response', label: 'No Response / Went Cold', color: '#64748B' },
+        { key: 'Wrong fit', label: 'Wrong Fit / Scope Mismatch', color: '#EC4899' },
+        { key: 'Other', label: 'Other Reasons', color: '#94A3B8' }
+      ];
+
+      lossGrid.innerHTML = '';
+      reasons.forEach(r => {
+        const matches = lostLeads.filter(l => (l.lostReason || '').toLowerCase().includes(r.key.toLowerCase()));
+        if (matches.length > 0) {
+          const pct = Math.round((matches.length / totalLostCount) * 100);
+          const valLost = matches.reduce((sum, l) => sum + (Number(l.value) || 0), 0);
+
+          const row = document.createElement('div');
+          row.className = 'loss-bar-row';
+          row.innerHTML = `
+            <div class="loss-bar-meta">
+              <span class="loss-bar-reason">${r.label} (${matches.length})</span>
+              <span class="loss-bar-stats">${formatCurrency(valLost)} lost · <strong>${pct}%</strong></span>
+            </div>
+            <div class="loss-bar-track">
+              <div class="loss-bar-fill" style="width: ${pct}%; background: ${r.color};"></div>
+            </div>
+          `;
+          lossGrid.appendChild(row);
+        }
+      });
+    }
+  }
+
   insightsList.innerHTML = `
     <div class="insight-item">
       <span>⚡</span>
@@ -1761,7 +2251,7 @@ function renderReviewView() {
 }
 
 // ============================================================================
-// 10. LOST DEALS ARCHIVE VIEW
+// 10. LOST DEALS ARCHIVE VIEW & RE-ENGAGE
 // ============================================================================
 function renderLostView() {
   const lostBody = document.getElementById('lostTableBody');
@@ -1803,42 +2293,92 @@ function renderLostView() {
         ${formatRelativeTime(lead.lastActivity?.timestamp)}
       </td>
       <td class="text-right">
-        <button class="btn btn-sm btn-ghost btn-reopen-lead" data-id="${lead.id}">Reopen Deal</button>
+        <button type="button" class="btn btn-sm btn-primary-outline btn-reengage-deal" data-id="${lead.id}">Re-engage ↺</button>
       </td>
     `;
 
-    tr.querySelector('.btn-reopen-lead').addEventListener('click', (e) => {
+    tr.querySelector('.btn-reengage-deal').addEventListener('click', (e) => {
       e.stopPropagation();
-      reopenLostLead(lead.id);
+      openReengageModal(lead.id);
     });
+
+    tr.addEventListener('click', () => openLeadDrawer(lead.id));
 
     lostBody.appendChild(tr);
   });
 }
 
-function reopenLostLead(leadId) {
+let activeReengageLeadId = null;
+
+function openReengageModal(leadId) {
   const lead = state.leads.find(l => l.id === leadId);
   if (!lead) return;
 
-  lead.stage = 'NEW';
-  lead.lostReason = null;
-  lead.lostNote = null;
+  activeReengageLeadId = leadId;
+
+  document.getElementById('reengageLeadSubtitle').textContent = `Reconnecting with ${lead.name} (${lead.company})`;
+  document.getElementById('reengageReasonLost').textContent = lead.lostReason || 'Not specified';
+  document.getElementById('reengageDueDate').value = getRelativeDateOffset(1);
+
+  // Generate customized warm re-engagement note based on lost reason
+  const reasonLower = (lead.lostReason || '').toLowerCase();
+  const firstName = lead.name.split(' ')[0] || lead.name;
+  const project = lead.project || 'the project';
+
+  let suggestedNote = '';
+  if (reasonLower.includes('timing')) {
+    suggestedNote = `Hi ${firstName}, checking in as we head into the new quarter! Wanted to see if the timeline for ${project} has opened back up for your team.`;
+  } else if (reasonLower.includes('price')) {
+    suggestedNote = `Hi ${firstName}, following up on our previous discussions on ${project}. We have recently modularized our delivery milestones so you can start with a lean phase 1 without large upfront commitment. Would love to share the updated outline.`;
+  } else if (reasonLower.includes('competitor')) {
+    suggestedNote = `Hi ${firstName}, hope your recent systems launch went smoothly! Touching base to see if you need specialized UI polish or high-performance frontend optimization on top of the current foundation.`;
+  } else {
+    suggestedNote = `Hi ${firstName}, circling back to see if ${project} is still on your roadmap this month. Let me know if you would like a brief 10-minute catch-up.`;
+  }
+
+  document.getElementById('reengageMessage').value = suggestedNote;
+  openModal('modalReengage');
+}
+
+function handleReengageSubmit(e) {
+  e.preventDefault();
+  if (!activeReengageLeadId) return;
+
+  const lead = state.leads.find(l => l.id === activeReengageLeadId);
+  if (!lead) return;
+
+  const message = document.getElementById('reengageMessage').value.trim();
+  const targetStage = document.getElementById('reengageTargetStage').value || 'CONTACTED';
+  const dueDate = document.getElementById('reengageDueDate').value || getRelativeDateOffset(1);
+
+  lead.stage = targetStage;
+  delete lead.lostReason;
+  delete lead.lostNote;
+
   lead.lastActivity = {
-    type: 'reopened',
-    text: 'Deal reopened from archive back to NEW stage.',
+    type: 'message',
+    text: `Re-engaged deal: "${message.substring(0, 50)}..."`,
     timestamp: new Date().toISOString()
   };
+
+  lead.nextAction = {
+    title: `Follow up on re-engagement outreach with ${lead.name.split(' ')[0]}`,
+    dueDate: dueDate,
+    owner: 'Nirbhay'
+  };
+
   lead.timeline.unshift({
     id: 't-' + Date.now(),
-    type: 'deal',
-    title: 'Deal Reopened',
-    note: 'Lead moved back to active pipeline in NEW stage.',
+    type: 'message',
+    title: 'Deal Re-engaged & Reopened',
+    note: message,
     timestamp: new Date().toISOString()
   });
 
   saveLeadsToStorage();
+  closeModal('modalReengage');
   renderApp();
-  showToast(`${lead.name} reopened back to NEW stage!`);
+  showToast(`↺ Deal re-activated in ${targetStage}!`, '🔥');
 }
 
 // ============================================================================
@@ -1882,7 +2422,16 @@ function updateDrawerUI(lead) {
 
   // Stage Stepper
   const stageSelect = document.getElementById('drawerStageSelect');
-  stageSelect.value = lead.stage;
+  if (stageSelect) {
+    stageSelect.innerHTML = '';
+    state.stages.forEach((s, idx) => {
+      const opt = document.createElement('option');
+      opt.value = s;
+      opt.textContent = `${idx + 1}. ${s}`;
+      stageSelect.appendChild(opt);
+    });
+    stageSelect.value = lead.stage;
+  }
 
   const track = document.getElementById('drawerStageTrack');
   track.innerHTML = '';
@@ -2431,6 +2980,52 @@ function setupModals() {
       showToast('Project scope updated!');
     });
   }
+
+  // Form Add Stage Submit
+  const formAddStage = document.getElementById('formAddStage');
+  if (formAddStage) {
+    formAddStage.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const nameInput = document.getElementById('newStageName');
+      const placementSelect = document.getElementById('newStagePlacement');
+      const stageName = (nameInput?.value || '').trim().toUpperCase();
+      if (!stageName) return;
+
+      if (state.stages.includes(stageName)) {
+        alert('A stage with this name already exists!');
+        return;
+      }
+
+      const placement = placementSelect?.value || 'end';
+      if (placement === 'end') {
+        const wonIdx = state.stages.indexOf('WON');
+        if (wonIdx !== -1) {
+          state.stages.splice(wonIdx, 0, stageName);
+        } else {
+          state.stages.push(stageName);
+        }
+      } else if (placement.startsWith('after-')) {
+        const refStage = placement.replace('after-', '');
+        const refIdx = state.stages.indexOf(refStage);
+        if (refIdx !== -1) {
+          state.stages.splice(refIdx + 1, 0, stageName);
+        } else {
+          state.stages.push(stageName);
+        }
+      }
+
+      saveStagesToStorage();
+      closeModal('modalAddStage');
+      renderApp();
+      showToast(`Stage "${stageName}" added to board! 🚀`);
+    });
+  }
+
+  // Form Re-engage Submit
+  const formReengage = document.getElementById('formReengage');
+  if (formReengage) {
+    formReengage.addEventListener('submit', handleReengageSubmit);
+  }
 }
 
 function openModal(id) {
@@ -2600,6 +3195,7 @@ function switchView(viewName) {
     board: 'Sales Board',
     table: 'All Leads',
     followups: 'Follow-ups Agenda',
+    tasks: 'Sales & Client Tasks',
     review: 'Weekly Sales Review',
     lost: 'Lost Deals Archive'
   };
@@ -2608,11 +3204,12 @@ function switchView(viewName) {
   // Toggle view panels
   document.querySelectorAll('.view-panel').forEach(p => p.classList.remove('active'));
   
-  if (viewName === 'board') document.getElementById('viewBoard').classList.add('active');
-  if (viewName === 'table') document.getElementById('viewTable').classList.add('active');
-  if (viewName === 'followups') document.getElementById('viewFollowups').classList.add('active');
-  if (viewName === 'review') document.getElementById('viewReview').classList.add('active');
-  if (viewName === 'lost') document.getElementById('viewLost').classList.add('active');
+  if (viewName === 'board') document.getElementById('viewBoard')?.classList.add('active');
+  if (viewName === 'table') document.getElementById('viewTable')?.classList.add('active');
+  if (viewName === 'followups') document.getElementById('viewFollowups')?.classList.add('active');
+  if (viewName === 'tasks') document.getElementById('viewTasks')?.classList.add('active');
+  if (viewName === 'review') document.getElementById('viewReview')?.classList.add('active');
+  if (viewName === 'lost') document.getElementById('viewLost')?.classList.add('active');
 
   // Synchronize segmented control
   document.querySelectorAll('.segment-btn').forEach(btn => {
@@ -2847,6 +3444,8 @@ document.addEventListener('DOMContentLoaded', () => {
   setupBulkActions();
   setupCardContextMenu();
   setupModals();
+  setupBoardScrollControls();
+  setupTasksListeners();
   setupEventListeners();
   renderApp();
 });

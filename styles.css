@@ -2039,6 +2039,302 @@ html, body {
   background: #94A3B8;
 }
 
+/* Ergonomic Horizontal Scrollbar for Kanban Board */
+.board-canvas::-webkit-scrollbar {
+  height: 10px;
+}
+.board-canvas::-webkit-scrollbar-track {
+  background: #EEF2F0;
+  border-radius: 5px;
+  margin: 0 16px;
+}
+.board-canvas::-webkit-scrollbar-thumb {
+  background: #94A3B8;
+  border-radius: 5px;
+  border: 2px solid #EEF2F0;
+}
+.board-canvas::-webkit-scrollbar-thumb:hover {
+  background: #64748B;
+}
+
+/* Board Scroll Controls & Stage Add */
+.board-nav-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 12px;
+}
+.btn-scroll-arrow {
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #CBD5E1;
+  background: #FFFFFF;
+  border-radius: var(--radius-xs);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: var(--transition-fast);
+  user-select: none;
+}
+.btn-scroll-arrow:hover:not(:disabled) {
+  background: #F1F5F9;
+  border-color: #94A3B8;
+  color: var(--text-primary);
+}
+.btn-scroll-arrow:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* Add Stage Column Slot */
+.board-column-add-slot {
+  width: 220px;
+  min-width: 220px;
+  height: calc(100vh - 215px);
+  border: 1.5px dashed #CBD5E1;
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #64748B;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition-fast);
+  background: rgba(255, 255, 255, 0.5);
+  margin-right: 20px;
+}
+.board-column-add-slot:hover {
+  border-color: var(--brand-primary);
+  color: var(--brand-primary);
+  background: rgba(5, 150, 105, 0.04);
+}
+
+.col-kebab-btn {
+  background: transparent;
+  border: none;
+  color: #94A3B8;
+  cursor: pointer;
+  padding: 2px 5px;
+  border-radius: 4px;
+  font-size: 12px;
+  line-height: 1;
+}
+.col-kebab-btn:hover {
+  background: #E2E8F0;
+  color: #334155;
+}
+
+/* Dedicated Operator Tasks Manager */
+.tasks-page-container {
+  padding: 20px 24px;
+  max-width: 960px;
+  margin: 0 auto;
+}
+.tasks-header-card {
+  background: #FFFFFF;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 18px 20px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow-sm);
+}
+.tasks-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.task-stats-badge {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--brand-primary);
+  background: var(--brand-light);
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+}
+.task-quick-add-bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.task-title-input { flex: 2; min-width: 220px; }
+.task-lead-select { flex: 1.2; min-width: 170px; }
+.task-due-input { width: 140px; }
+.task-priority-select { width: 120px; }
+.task-add-btn { white-space: nowrap; }
+
+.task-filter-tabs {
+  display: flex;
+  gap: 6px;
+  border-top: 1px solid var(--border-color);
+  padding-top: 12px;
+  flex-wrap: wrap;
+}
+.task-filter-pill {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: var(--radius-full);
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #475569;
+  cursor: pointer;
+  transition: var(--transition-fast);
+}
+.task-filter-pill:hover {
+  background: #F1F5F9;
+}
+.task-filter-pill.active {
+  background: var(--brand-primary);
+  color: #FFFFFF;
+  border-color: var(--brand-primary);
+}
+
+.tasks-list-container {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.task-card-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #FFFFFF;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  transition: var(--transition-fast);
+  box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+}
+.task-card-item:hover {
+  border-color: #CBD5E1;
+  box-shadow: var(--shadow-sm);
+}
+.task-card-item.completed {
+  background: #F8FAFC;
+  opacity: 0.65;
+}
+.task-card-item.completed .task-text {
+  text-decoration: line-through;
+  color: #94A3B8;
+}
+.task-check {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--brand-primary);
+  cursor: pointer;
+}
+.task-text {
+  flex: 1;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+.task-lead-link {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--brand-primary);
+  background: var(--brand-light);
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  text-decoration: none;
+  cursor: pointer;
+}
+.task-lead-link:hover {
+  text-decoration: underline;
+}
+.task-due-badge {
+  font-size: 11px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: var(--radius-xs);
+}
+.task-due-badge.due-overdue { background: #FEF2F2; color: #DC2626; }
+.task-due-badge.due-today { background: #FFFBEB; color: #D97706; }
+.task-due-badge.due-upcoming { background: #F1F5F9; color: #64748B; }
+
+.task-priority-tag {
+  font-size: 11px;
+  font-weight: 600;
+}
+.task-priority-high { color: #DC2626; }
+.task-priority-medium { color: #D97706; }
+.task-priority-low { color: #059669; }
+
+.task-delete-btn {
+  background: transparent;
+  border: none;
+  color: #94A3B8;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+  line-height: 1;
+  font-size: 14px;
+}
+.task-delete-btn:hover {
+  color: #DC2626;
+  background: #FEE2E2;
+}
+
+/* Loss Breakdown Chart in Weekly Review */
+.review-loss-breakdown-panel {
+  background: #FFFFFF;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 18px 20px;
+  margin-bottom: 20px;
+}
+.loss-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.loss-bars-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.loss-bar-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.loss-bar-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12.5px;
+}
+.loss-bar-reason {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.loss-bar-stats {
+  color: var(--text-muted);
+}
+.loss-bar-track {
+  width: 100%;
+  height: 8px;
+  background: #F1F5F9;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.loss-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  background: #EF4444;
+  transition: width 0.4s ease;
+}
+
 /* Responsive adjustments */
 @media (max-width: 1024px) {
   .board-column { width: 260px; min-width: 260px; }

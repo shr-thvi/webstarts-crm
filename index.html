@@ -53,6 +53,11 @@
             <span>Follow-ups</span>
             <span class="badge nav-badge badge-warning" id="dueFollowupsBadge">0</span>
           </a>
+          <a href="#" class="nav-item" data-view="tasks">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            <span>Tasks</span>
+            <span class="badge nav-badge" id="tasksNavBadge">0</span>
+          </a>
         </div>
 
         <div class="nav-group">
@@ -155,6 +160,14 @@
         </div>
 
         <div class="toolbar-extras">
+          <div class="board-nav-controls" id="boardNavControls">
+            <button type="button" class="btn-scroll-arrow" id="btnScrollBoardLeft" title="Scroll Board Left">‹</button>
+            <button type="button" class="btn-scroll-arrow" id="btnScrollBoardRight" title="Scroll Board Right">›</button>
+            <button type="button" class="btn btn-sm btn-secondary" id="btnAddStageBtn" title="Add a custom stage column">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span>Add Stage</span>
+            </button>
+          </div>
           <span class="text-muted text-xs" id="activeFilterSummary">Showing all active leads</span>
           <button class="btn-ghost btn-sm" id="btnResetFilters" style="display: none;">Clear Filter</button>
         </div>
@@ -338,6 +351,53 @@
         </div>
       </div>
 
+      <!-- VIEW 6: DEDICATED OPERATOR TASKS MANAGER -->
+      <div class="view-panel" id="viewTasks">
+        <div class="tasks-page-container">
+          <!-- Tasks Header & Quick Add -->
+          <div class="tasks-header-card">
+            <div class="tasks-title-row">
+              <div>
+                <h2>Sales & Client Tasks</h2>
+                <p class="text-muted text-sm">Actionable sales execution tasks linked directly to active leads or general outreach.</p>
+              </div>
+              <div class="task-stats-badge">
+                <span id="tasksOpenCount">0</span> open tasks
+              </div>
+            </div>
+
+            <!-- Quick Add Task Bar -->
+            <form class="task-quick-add-bar" id="formQuickAddTask">
+              <input type="text" class="input task-title-input" id="newTaskTitle" placeholder="e.g. Prepare tailored Figma audit, Call Neha regarding SLA..." required>
+              <select class="select task-lead-select" id="newTaskLeadSelect">
+                <option value="">Link to Lead (Optional)...</option>
+              </select>
+              <input type="date" class="input task-due-input" id="newTaskDueDate">
+              <select class="select task-priority-select" id="newTaskPriority">
+                <option value="high">High 🔴</option>
+                <option value="medium" selected>Medium 🟡</option>
+                <option value="low">Low 🟢</option>
+              </select>
+              <button type="submit" class="btn btn-primary task-add-btn">+ Add Task</button>
+            </form>
+
+            <!-- Task Filter Tabs -->
+            <div class="task-filter-tabs">
+              <button type="button" class="task-filter-pill active" data-task-filter="all">All Tasks (<span id="countTaskAll">0</span>)</button>
+              <button type="button" class="task-filter-pill" data-task-filter="today">Today (<span id="countTaskToday">0</span>)</button>
+              <button type="button" class="task-filter-pill" data-task-filter="high">High Priority (<span id="countTaskHigh">0</span>)</button>
+              <button type="button" class="task-filter-pill" data-task-filter="leads">Lead Linked (<span id="countTaskLeads">0</span>)</button>
+              <button type="button" class="task-filter-pill" data-task-filter="completed">Completed (<span id="countTaskDone">0</span>)</button>
+            </div>
+          </div>
+
+          <!-- Task Items List -->
+          <div class="tasks-list-container" id="tasksListContainer">
+            <!-- populated dynamically -->
+          </div>
+        </div>
+      </div>
+
       <!-- VIEW 4: WEEKLY SALES REVIEW / EXECUTION SUMMARY -->
       <div class="view-panel" id="viewReview">
         <div class="review-page-container">
@@ -348,6 +408,20 @@
           
           <div class="metrics-grid" id="reviewMetricsGrid">
             <!-- Dynamically populated stats -->
+          </div>
+
+          <!-- Deal Loss Root-Cause Breakdown -->
+          <div class="review-loss-breakdown-panel">
+            <div class="loss-panel-header">
+              <div>
+                <h3>Lost Deals Root-Cause Analysis</h3>
+                <p class="text-muted text-xs">Identifies why deals slip to refine pricing, pitch angles, and timing.</p>
+              </div>
+              <span class="badge badge-neutral" id="totalLostDealsBadge">0 Lost Deals</span>
+            </div>
+            <div class="loss-bars-grid" id="lossReasonsBreakdownGrid">
+              <!-- populated dynamically with percentage bars and revenue lost -->
+            </div>
           </div>
 
           <div class="review-insights-panel">
@@ -375,7 +449,7 @@
                 <th>Reason Lost</th>
                 <th>Outcome Note</th>
                 <th>Archived Date</th>
-                <th class="text-right">Reopen</th>
+                <th class="text-right">Action</th>
               </tr>
             </thead>
             <tbody id="lostTableBody"></tbody>
@@ -775,6 +849,76 @@
           <div class="modal-footer">
             <button type="button" class="btn btn-ghost btn-close-modal" data-modal="modalEditScope">Cancel</button>
             <button type="submit" class="btn btn-primary">Save Scope</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL 4: Add / Insert Custom Stage Column -->
+    <div class="modal-backdrop" id="modalAddStage">
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <h3>Add Pipeline Stage Column</h3>
+          <button class="btn-icon btn-sm btn-close-modal" data-modal="modalAddStage">&times;</button>
+        </div>
+        <form id="formAddStage">
+          <div class="modal-body">
+            <div class="form-group mb-3">
+              <label class="form-label" for="newStageName">Stage Name</label>
+              <input type="text" class="input" id="newStageName" placeholder="e.g. TECHNICAL REVIEW, CONTRACT, VERIFICATION" required>
+            </div>
+            <div class="form-group mb-3">
+              <label class="form-label" for="newStagePlacement">Insert Position</label>
+              <select class="select" id="newStagePlacement">
+                <option value="end">At the End (before WON)</option>
+              </select>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-ghost btn-close-modal" data-modal="modalAddStage">Cancel</button>
+            <button type="submit" class="btn btn-primary">+ Create Stage</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL 5: Re-engage Lost Deal -->
+    <div class="modal-backdrop" id="modalReengage">
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <div>
+            <h3>Re-engage Lost Deal</h3>
+            <p class="text-muted text-xs" id="reengageLeadSubtitle">Reconnecting with prospect</p>
+          </div>
+          <button class="btn-icon btn-sm btn-close-modal" data-modal="modalReengage">&times;</button>
+        </div>
+        <form id="formReengage">
+          <div class="modal-body">
+            <div class="p-2 mb-3" style="background: #F1F5F9; border-radius: 6px; font-size: 12px; color: #475569;" id="reengageContextBox">
+              <span>Original Reason Lost: <strong id="reengageReasonLost">Price</strong></span>
+            </div>
+            <div class="form-group mb-3">
+              <label class="form-label" for="reengageMessage">Personalized Reconnection Note</label>
+              <textarea class="textarea" id="reengageMessage" rows="4" required></textarea>
+            </div>
+            <div class="form-row mb-3">
+              <div class="form-col">
+                <label class="form-label" for="reengageTargetStage">Move Back To Stage</label>
+                <select class="select" id="reengageTargetStage">
+                  <option value="CONTACTED">CONTACTED (Outreach sent)</option>
+                  <option value="NEW">NEW (Fresh Discovery)</option>
+                  <option value="REPLIED">REPLIED (Active Dialogue)</option>
+                </select>
+              </div>
+              <div class="form-col">
+                <label class="form-label" for="reengageDueDate">Next Follow-up Due</label>
+                <input type="date" class="input" id="reengageDueDate" required>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-ghost btn-close-modal" data-modal="modalReengage">Cancel</button>
+            <button type="submit" class="btn btn-primary">Re-activate Deal ↺</button>
           </div>
         </form>
       </div>
