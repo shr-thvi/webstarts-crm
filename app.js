@@ -538,11 +538,16 @@ function createBoardLeadCard(lead) {
   const due = getDueDateStatus(lead.nextAction?.dueDate);
   const formattedVal = formatCurrency(lead.value);
   const relativeAct = formatRelativeTime(lead.lastActivity?.timestamp);
+  const isClientPending = lead.stage === 'PROPOSAL' || lead.stage === 'NEGOTIATION';
 
   card.innerHTML = `
     <div class="card-top">
       <h3 class="card-title">${escapeHtml(lead.name)}</h3>
-      ${lead.isHot ? `<span class="intent-badge">🔥 Hot</span>` : ''}
+      <div class="card-top-right">
+        ${lead.isHot ? `<span class="intent-badge">🔥 Hot</span>` : ''}
+        ${isClientPending ? `<span class="actor-badge actor-client" title="Awaiting client feedback">CLIENT</span>` : ''}
+        <button type="button" class="card-kebab-btn" title="Quick actions" data-id="${lead.id}">⋮</button>
+      </div>
     </div>
     <div class="card-company-role">${escapeHtml(lead.role || 'Contact')} · ${escapeHtml(lead.company)}</div>
     
@@ -570,8 +575,16 @@ function createBoardLeadCard(lead) {
     </div>
   `;
 
+  // Kebab trigger (Requirement 24)
+  const kebabBtn = card.querySelector('.card-kebab-btn');
+  kebabBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    openCardContextMenu(lead, e);
+  });
+
   // Click to open contextual drawer
   card.addEventListener('click', (e) => {
+    if (e.target.closest('.card-kebab-btn')) return;
     openLeadDrawer(lead.id);
   });
 
@@ -586,29 +599,51 @@ function createBoardLeadCard(lead) {
   card.addEventListener('dragend', () => {
     state.draggedLeadId = null;
     card.classList.remove('dragging');
-    document.querySelectorAll('.cards-list').forEach(col => col.classList.remove('drag-over'));
+    document.querySelectorAll('.cards-list').forEach(col => {
+      col.classList.remove('drag-over');
+      const placeholder = col.querySelector('.drag-placeholder');
+      if (placeholder) placeholder.remove();
+    });
   });
 
   return card;
 }
 
-// Setup Column Drop Zones
+// Setup Column Drop Zones with Fluid Placement Placeholder
 function initDragAndDrop() {
   document.querySelectorAll('.cards-list').forEach(col => {
     col.addEventListener('dragover', (e) => {
       e.preventDefault();
       e.dataTransfer.dropEffect = 'move';
       col.classList.add('drag-over');
+
+      let placeholder = col.querySelector('.drag-placeholder');
+      if (!placeholder) {
+        placeholder = document.createElement('div');
+        placeholder.className = 'drag-placeholder';
+      }
+
+      const afterElement = getDragAfterElement(col, e.clientY);
+      if (afterElement == null) {
+        col.appendChild(placeholder);
+      } else {
+        col.insertBefore(placeholder, afterElement);
+      }
     });
 
     col.addEventListener('dragleave', (e) => {
       if (e.currentTarget.contains(e.relatedTarget)) return;
       col.classList.remove('drag-over');
+      const placeholder = col.querySelector('.drag-placeholder');
+      if (placeholder) placeholder.remove();
     });
 
     col.addEventListener('drop', (e) => {
       e.preventDefault();
       col.classList.remove('drag-over');
+      const placeholder = col.querySelector('.drag-placeholder');
+      if (placeholder) placeholder.remove();
+
       const leadId = e.dataTransfer.getData('text/plain') || state.draggedLeadId;
       const targetStage = col.getAttribute('data-stage');
 
@@ -617,6 +652,61 @@ function initDragAndDrop() {
       }
     });
   });
+}
+
+function getDragAfterElement(container, y) {
+  const draggableElements = [...container.querySelectorAll('.lead-card:not(.dragging)')];
+  return draggableElements.reduce((closest, child) => {
+    const box = child.getBoundingClientRect();
+    const offset = y - box.top - box.height / 2;
+    if (offset < 0 && offset > closest.offset) {
+      return { offset: offset, element: child };
+    } else {
+      return closest;
+    }
+  }, { offset: Number.NEGATIVE_INFINITY }).element;
+}
+
+// Floating Card Context Menu (Requirement 24)
+let activeContextMenuLead = null;
+
+function openCardContextMenu(lead, e) {
+  activeContextMenuLead = lead;
+  const menu = document.getElementById('cardContextMenuDropdown');
+  if (!menu) return;
+
+  // Render stage chips
+  const chipsContainer = document.getElementById('contextMenuStageChips');
+  chipsContainer.innerHTML = '';
+  STAGES.forEach(st => {
+    if (st === lead.stage) return;
+    const chip = document.createElement('div');
+    chip.className = 'menu-stage-chip';
+    chip.textContent = st;
+    chip.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      moveLeadToStage(lead.id, st);
+      closeCardContextMenu();
+    });
+    chipsContainer.appendChild(chip);
+  });
+
+  menu.style.display = 'flex';
+  const rect = e.target.getBoundingClientRect();
+  let top = rect.bottom + 4;
+  let left = rect.left - 150;
+  if (left < 10) left = 10;
+  if (top + 280 > window.innerHeight) {
+    top = Math.max(10, rect.top - 280);
+  }
+  menu.style.top = `${top}px`;
+  menu.style.left = `${left}px`;
+}
+
+function closeCardContextMenu() {
+  const menu = document.getElementById('cardContextMenuDropdown');
+  if (menu) menu.style.display = 'none';
+  activeContextMenuLead = null;
 }
 
 function moveLeadToStage(leadId, targetStage) {
@@ -652,7 +742,7 @@ function moveLeadToStage(leadId, targetStage) {
 }
 
 // ============================================================================
-// 7. DENSE TABLE VIEW
+// 7. DENSE TABLE VIEW (WITH BULK OPERATIONS - Requirement 43)
 // ============================================================================
 function renderTableView() {
   const tableBody = document.getElementById('leadsTableBody');
@@ -667,6 +757,9 @@ function renderTableView() {
     const stageClass = `stage-${lead.stage.toLowerCase()}`;
 
     row.innerHTML = `
+      <td style="text-align: center;" onclick="event.stopPropagation()">
+        <input type="checkbox" class="table-lead-checkbox" data-id="${lead.id}">
+      </td>
       <td>
         <div style="font-weight: 600;">${escapeHtml(lead.name)}</div>
         <div class="text-xs text-muted">${escapeHtml(lead.role || 'Contact')} · <span class="source-tag">${escapeHtml(lead.source)}</span></div>
@@ -697,7 +790,7 @@ function renderTableView() {
     `;
 
     row.addEventListener('click', (e) => {
-      if (e.target.closest('button')) return;
+      if (e.target.closest('button') || e.target.closest('input[type="checkbox"]')) return;
       openLeadDrawer(lead.id);
     });
 
@@ -978,21 +1071,144 @@ function updateDrawerUI(lead) {
   duePill.textContent = due.label;
   duePill.className = `action-due-pill due-badge ${due.class}`;
 
+  // Actor Badge (YOU vs CLIENT - Requirement 36)
+  const actorBadge = document.getElementById('drawerActorBadge');
+  const isClientTurn = lead.stage === 'PROPOSAL' || lead.stage === 'NEGOTIATION';
+  if (actorBadge) {
+    if (isClientTurn) {
+      actorBadge.textContent = 'CLIENT';
+      actorBadge.className = 'actor-badge actor-client';
+      actorBadge.title = 'Client response or decision pending';
+    } else {
+      actorBadge.textContent = 'YOU';
+      actorBadge.className = 'actor-badge actor-you';
+      actorBadge.title = 'Action required by you';
+    }
+  }
+
   document.getElementById('drawerActionTitle').textContent = lead.nextAction?.title || 'No Next Action Scheduled (Urgent)';
   document.getElementById('drawerActionOwner').textContent = `Owner: ${lead.nextAction?.owner || 'You'}`;
 
-  // Project Scope
+  // Update Contextual Stage Action Button (Requirement 75)
+  updateContextualStageButton(lead);
+
+  // Project Scope (with Inline Edit and Negotiation Variance - Requirement 55 & 72)
   document.getElementById('drawerProjectName').textContent = lead.project || 'Opportunity Scope';
   document.getElementById('drawerProjectValue').textContent = formatFullCurrency(lead.value);
   document.getElementById('drawerQuotedValue').textContent = lead.quotedValue ? formatFullCurrency(lead.quotedValue) : 'Not quoted';
   document.getElementById('drawerClientBudget').textContent = lead.clientBudget || 'Not specified';
   document.getElementById('drawerProjectRequirement').textContent = lead.requirement || 'No detailed scope notes captured yet.';
 
+  // Negotiation Variance Strip (Requirement 72)
+  const varianceStrip = document.getElementById('negotiationVarianceStrip');
+  if (varianceStrip) {
+    if (lead.stage === 'NEGOTIATION') {
+      varianceStrip.style.display = 'flex';
+      const quoted = lead.quotedValue || lead.value;
+      const current = lead.value;
+      const diff = quoted - current;
+      document.getElementById('varianceQuotedVal').textContent = formatCurrency(quoted);
+      document.getElementById('varianceCurrentVal').textContent = formatCurrency(current);
+      const diffPill = document.getElementById('varianceDiffPill');
+      if (diff > 0) {
+        diffPill.textContent = `↓ ${formatCurrency(diff)} discount`;
+      } else {
+        diffPill.textContent = `At quoted terms`;
+      }
+    } else {
+      varianceStrip.style.display = 'none';
+    }
+  }
+
   // Render Timeline
   renderDrawerTimeline(lead);
 
   // Notes tab
   document.getElementById('drawerGeneralNotes').value = lead.notes || '';
+}
+
+function updateContextualStageButton(lead) {
+  const btn = document.getElementById('btnStageContextAction');
+  const icon = document.getElementById('stageActionIcon');
+  const label = document.getElementById('stageActionLabel');
+  if (!btn || !icon || !label) return;
+
+  const stageMap = {
+    NEW: {
+      icon: '✉️',
+      label: 'Send Intro Note',
+      run: () => {
+        document.querySelector('.composer-chip[data-type="message"]').click();
+        document.getElementById('composerNoteInput').value = 'Initial connection message sent via LinkedIn.';
+        document.getElementById('composerNoteInput').focus();
+      }
+    },
+    CONTACTED: {
+      icon: '⚡',
+      label: 'Log Client Reply',
+      run: () => {
+        document.querySelector('.composer-chip[data-type="message"]').click();
+        const adv = document.getElementById('composerAdvanceStage');
+        if (adv) adv.checked = true;
+        document.getElementById('composerNoteInput').value = 'Client replied: ';
+        document.getElementById('composerNoteInput').focus();
+      }
+    },
+    REPLIED: {
+      icon: '📅',
+      label: 'Schedule Discovery Call',
+      run: () => {
+        const markDoneBtn = document.getElementById('btnMarkActionDone');
+        if (markDoneBtn) markDoneBtn.click();
+        const nextInp = document.getElementById('sheetNewNextAction');
+        if (nextInp) nextInp.value = 'Conduct Discovery Call';
+      }
+    },
+    QUALIFIED: {
+      icon: '📄',
+      label: 'Deliver Proposal',
+      run: () => {
+        const markDoneBtn = document.getElementById('btnMarkActionDone');
+        if (markDoneBtn) markDoneBtn.click();
+        const nextInp = document.getElementById('sheetNewNextAction');
+        if (nextInp) nextInp.value = 'Send formal proposal & price estimate';
+      }
+    },
+    PROPOSAL: {
+      icon: '🔔',
+      label: 'Log Proposal Follow-up',
+      run: () => {
+        document.querySelector('.composer-chip[data-type="message"]').click();
+        document.getElementById('composerNoteInput').value = 'Follow-up regarding proposal sent.';
+        document.getElementById('composerNoteInput').focus();
+      }
+    },
+    NEGOTIATION: {
+      icon: '🤝',
+      label: 'Finalize Pricing Terms',
+      run: () => {
+        const valEl = document.getElementById('drawerProjectValue');
+        if (valEl) valEl.click();
+      }
+    },
+    WON: {
+      icon: '🚀',
+      label: 'Sprint Onboarding',
+      run: () => {
+        document.querySelector('.composer-chip[data-type="note"]').click();
+        document.getElementById('composerNoteInput').value = 'Client kicked off into Sprint 1 backlog.';
+        document.getElementById('composerNoteInput').focus();
+      }
+    }
+  };
+
+  const current = stageMap[lead.stage] || { icon: '⚡', label: 'Log Activity', run: () => {} };
+  icon.textContent = current.icon;
+  label.textContent = current.label;
+
+  const newBtn = btn.cloneNode(true);
+  btn.parentNode.replaceChild(newBtn, btn);
+  newBtn.addEventListener('click', current.run);
 }
 
 function renderDrawerTimeline(lead) {
@@ -1519,12 +1735,219 @@ function escapeHtml(str) {
 }
 
 // ============================================================================
+// 13B. INLINE EDITING, BULK ACTIONS & CONTEXT MENU (Requirements 24, 43, 55)
+// ============================================================================
+function setupInlineEditing() {
+  const fields = [
+    { id: 'drawerProjectName', prop: 'project', isTextarea: false, isNumber: false },
+    { id: 'drawerProjectValue', prop: 'value', isTextarea: false, isNumber: true },
+    { id: 'drawerQuotedValue', prop: 'quotedValue', isTextarea: false, isNumber: true },
+    { id: 'drawerClientBudget', prop: 'clientBudget', isTextarea: false, isNumber: false },
+    { id: 'drawerProjectRequirement', prop: 'requirement', isTextarea: true, isNumber: false }
+  ];
+
+  fields.forEach(field => {
+    const el = document.getElementById(field.id);
+    if (!el) return;
+
+    el.addEventListener('click', () => {
+      if (el.querySelector('input, textarea')) return;
+      if (!state.selectedLeadId) return;
+      const lead = state.leads.find(l => l.id === state.selectedLeadId);
+      if (!lead) return;
+
+      const rawVal = lead[field.prop] || '';
+      const input = field.isTextarea ? document.createElement('textarea') : document.createElement('input');
+      input.className = 'inline-edit-input';
+      if (field.isNumber) {
+        input.type = 'number';
+        input.value = rawVal || 0;
+      } else {
+        input.value = rawVal;
+      }
+
+      el.textContent = '';
+      el.appendChild(input);
+      input.focus();
+
+      let saved = false;
+      const saveValue = () => {
+        if (saved) return;
+        saved = true;
+        let newVal = input.value.trim();
+        if (field.isNumber) {
+          newVal = Number(newVal) || 0;
+        }
+        lead[field.prop] = newVal;
+        saveLeadsToStorage();
+        updateDrawerUI(lead);
+        renderApp();
+        showToast('Updated inline!');
+      };
+
+      input.addEventListener('blur', saveValue);
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !field.isTextarea) {
+          input.blur();
+        } else if (e.key === 'Escape') {
+          saved = true;
+          updateDrawerUI(lead);
+        }
+      });
+    });
+  });
+}
+
+function setupBulkActions() {
+  const selectAll = document.getElementById('selectAllTableLeads');
+  const bulkBar = document.getElementById('tableBulkActionsBar');
+  const countBadge = document.getElementById('bulkSelectedCount');
+  const stageSelect = document.getElementById('bulkStageSelect');
+  const btnWon = document.getElementById('btnBulkMarkWon');
+  const btnLost = document.getElementById('btnBulkMarkLost');
+  const btnDeselect = document.getElementById('btnBulkDeselect');
+
+  function updateBulkBar() {
+    const checked = [...document.querySelectorAll('.table-lead-checkbox:checked')];
+    if (checked.length > 0) {
+      if (bulkBar) bulkBar.style.display = 'flex';
+      if (countBadge) countBadge.textContent = checked.length;
+    } else {
+      if (bulkBar) bulkBar.style.display = 'none';
+      if (selectAll) selectAll.checked = false;
+    }
+  }
+
+  if (selectAll) {
+    selectAll.addEventListener('change', () => {
+      document.querySelectorAll('.table-lead-checkbox').forEach(cb => {
+        cb.checked = selectAll.checked;
+      });
+      updateBulkBar();
+    });
+  }
+
+  document.addEventListener('change', (e) => {
+    if (e.target.classList.contains('table-lead-checkbox')) {
+      updateBulkBar();
+    }
+  });
+
+  if (btnDeselect) {
+    btnDeselect.addEventListener('click', () => {
+      document.querySelectorAll('.table-lead-checkbox').forEach(cb => cb.checked = false);
+      if (selectAll) selectAll.checked = false;
+      updateBulkBar();
+    });
+  }
+
+  if (stageSelect) {
+    stageSelect.addEventListener('change', () => {
+      const targetStage = stageSelect.value;
+      if (!targetStage) return;
+      const selectedIds = [...document.querySelectorAll('.table-lead-checkbox:checked')].map(cb => cb.getAttribute('data-id'));
+      selectedIds.forEach(id => {
+        const lead = state.leads.find(l => l.id === id);
+        if (lead) {
+          lead.stage = targetStage;
+          lead.timeline.unshift({
+            id: 't-' + Date.now(),
+            type: 'stage',
+            title: `Moved to ${targetStage} (Bulk)`,
+            note: 'Updated via bulk table action.',
+            timestamp: new Date().toISOString()
+          });
+        }
+      });
+      saveLeadsToStorage();
+      renderApp();
+      stageSelect.value = '';
+      showToast(`Moved ${selectedIds.length} leads to ${targetStage}`);
+      updateBulkBar();
+    });
+  }
+
+  if (btnWon) {
+    btnWon.addEventListener('click', () => {
+      const selectedIds = [...document.querySelectorAll('.table-lead-checkbox:checked')].map(cb => cb.getAttribute('data-id'));
+      selectedIds.forEach(id => {
+        const lead = state.leads.find(l => l.id === id);
+        if (lead) lead.stage = 'WON';
+      });
+      saveLeadsToStorage();
+      renderApp();
+      showToast(`Marked ${selectedIds.length} deals as WON!`, '🏆');
+      updateBulkBar();
+    });
+  }
+
+  if (btnLost) {
+    btnLost.addEventListener('click', () => {
+      const selectedIds = [...document.querySelectorAll('.table-lead-checkbox:checked')].map(cb => cb.getAttribute('data-id'));
+      selectedIds.forEach(id => {
+        const lead = state.leads.find(l => l.id === id);
+        if (lead) {
+          lead.stage = 'LOST';
+          lead.lostReason = 'Bulk Archive';
+        }
+      });
+      saveLeadsToStorage();
+      renderApp();
+      showToast(`Moved ${selectedIds.length} leads to Lost Archive`);
+      updateBulkBar();
+    });
+  }
+}
+
+function setupCardContextMenu() {
+  const menu = document.getElementById('cardContextMenuDropdown');
+  if (!menu) return;
+
+  menu.querySelectorAll('.menu-action-item').forEach(item => {
+    item.addEventListener('click', () => {
+      if (!activeContextMenuLead) return;
+      const action = item.getAttribute('data-action');
+      const lead = activeContextMenuLead;
+      closeCardContextMenu();
+
+      if (action === 'open') {
+        openLeadDrawer(lead.id);
+      } else if (action === 'activity') {
+        openLeadDrawer(lead.id);
+        setTimeout(() => document.getElementById('composerNoteInput').focus(), 150);
+      } else if (action === 'followup') {
+        openLeadDrawer(lead.id);
+        setTimeout(() => {
+          const markDoneBtn = document.getElementById('btnMarkActionDone');
+          if (markDoneBtn) markDoneBtn.click();
+        }, 150);
+      } else if (action === 'won') {
+        moveLeadToStage(lead.id, 'WON');
+        showToast(`🎉 Deal marked WON for ${lead.name}!`, '🏆');
+      } else if (action === 'lost') {
+        state.selectedLeadId = lead.id;
+        openModal('modalLostReason');
+      }
+    });
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#cardContextMenuDropdown') && !e.target.closest('.card-kebab-btn')) {
+      closeCardContextMenu();
+    }
+  });
+}
+
+// ============================================================================
 // 14. BOOTSTRAP APPLICATION
 // ============================================================================
 document.addEventListener('DOMContentLoaded', () => {
   initDragAndDrop();
   setupActionCompletionFlow();
   setupActivityComposer();
+  setupInlineEditing();
+  setupBulkActions();
+  setupCardContextMenu();
   setupModals();
   setupEventListeners();
   renderApp();
