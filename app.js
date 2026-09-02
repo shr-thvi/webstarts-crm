@@ -1600,49 +1600,188 @@ function openAddStageModal() {
   }, 100);
 }
 
+let activeManagingStage = null;
+
 function openStageOptionsMenu(stage, triggerBtn) {
-  const action = prompt(`Options for Stage "${stage}":\nType "delete" to remove this stage column.\nType "rename" to rename this stage.`, 'delete');
-  if (!action) return;
+  activeManagingStage = stage;
+  const modal = document.getElementById('modalManageStage');
+  if (!modal) return;
 
-  const normalized = action.trim().toLowerCase();
+  const headerTag = document.getElementById('manageStageHeaderTag');
+  const countEl = document.getElementById('manageStageDealsCount');
+  const nameInput = document.getElementById('editStageNameInput');
+  const btnLeft = document.getElementById('btnMoveStageLeft');
+  const btnRight = document.getElementById('btnMoveStageRight');
+  const deleteDesc = document.getElementById('manageStageDeleteDesc');
+  const reassignGroup = document.getElementById('reassignLeadsGroup');
+  const reassignSelect = document.getElementById('reassignStageSelect');
+  const btnDelete = document.getElementById('btnConfirmDeleteStage');
 
-  if (normalized === 'delete') {
-    const leadsInStage = state.leads.filter(l => l.stage === stage);
-    if (leadsInStage.length > 0) {
-      const confirmMove = confirm(`Stage "${stage}" has ${leadsInStage.length} active lead(s).\nMoving them to "NEW" before removing column. Continue?`);
-      if (!confirmMove) return;
-      leadsInStage.forEach(lead => {
-        lead.stage = 'NEW';
-        lead.timeline.unshift({
-          id: 't-' + Date.now(),
-          type: 'status',
-          title: `Moved from deleted stage "${stage}" to NEW`,
-          timestamp: new Date().toISOString()
-        });
+  if (headerTag) headerTag.textContent = stage;
+  if (nameInput) nameInput.value = stage;
+
+  const leadsInStage = state.leads.filter(l => l.stage === stage);
+  const totalVal = leadsInStage.reduce((acc, l) => acc + (Number(l.value) || 0), 0);
+
+  if (countEl) {
+    countEl.textContent = `${leadsInStage.length} deal${leadsInStage.length === 1 ? '' : 's'} · ${formatCurrency(totalVal)}`;
+  }
+
+  // Update reorder buttons
+  const stageIdx = state.stages.indexOf(stage);
+  if (btnLeft) {
+    btnLeft.disabled = stageIdx <= 0;
+  }
+  if (btnRight) {
+    btnRight.disabled = stageIdx >= state.stages.length - 1;
+  }
+
+  // Configure delete zone
+  const isProtectedCore = stage === 'NEW' || stage === 'WON';
+  if (btnDelete) {
+    btnDelete.disabled = isProtectedCore;
+    btnDelete.textContent = isProtectedCore ? 'Core Pipeline Stage (Cannot Delete)' : 'Delete This Stage';
+  }
+
+  if (isProtectedCore) {
+    if (reassignGroup) reassignGroup.style.display = 'none';
+    if (deleteDesc) deleteDesc.textContent = `"${stage}" is a required foundation stage of the pipeline and cannot be deleted.`;
+  } else if (leadsInStage.length > 0) {
+    if (reassignGroup) reassignGroup.style.display = 'block';
+    if (deleteDesc) deleteDesc.textContent = `This stage currently has ${leadsInStage.length} active deal(s). Choose where to move them when deleted:`;
+    if (reassignSelect) {
+      reassignSelect.innerHTML = '';
+      state.stages.filter(s => s !== stage).forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s;
+        opt.textContent = `${s} (${state.leads.filter(l => l.stage === s).length} deals)`;
+        if (s === 'NEW') opt.selected = true;
+        reassignSelect.appendChild(opt);
       });
-      saveLeadsToStorage();
     }
-    state.stages = state.stages.filter(s => s !== stage);
-    saveStagesToStorage();
-    renderApp();
-    showToast(`Stage "${stage}" deleted.`, '🗑️');
-  } else if (normalized === 'rename') {
-    const newName = prompt(`Enter new name for stage "${stage}":`, stage);
-    if (newName && newName.trim() && newName.trim().toUpperCase() !== stage) {
-      const formatted = newName.trim().toUpperCase();
-      if (state.stages.includes(formatted)) {
-        alert('A stage with this name already exists!');
+  } else {
+    if (reassignGroup) reassignGroup.style.display = 'none';
+    if (deleteDesc) deleteDesc.textContent = 'This stage is empty. You can safely remove it from your pipeline.';
+  }
+
+  openModal('modalManageStage');
+  setTimeout(() => {
+    if (nameInput) {
+      nameInput.focus();
+      nameInput.select();
+    }
+  }, 100);
+}
+
+function setupManageStageModal() {
+  const formRename = document.getElementById('formRenameStage');
+  const nameInput = document.getElementById('editStageNameInput');
+  const btnLeft = document.getElementById('btnMoveStageLeft');
+  const btnRight = document.getElementById('btnMoveStageRight');
+  const btnDelete = document.getElementById('btnConfirmDeleteStage');
+  const reassignSelect = document.getElementById('reassignStageSelect');
+
+  if (formRename) {
+    formRename.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!activeManagingStage) return;
+
+      const newName = (nameInput?.value || '').trim().toUpperCase();
+      if (!newName) return;
+
+      if (newName === activeManagingStage) {
+        closeModal('modalManageStage');
         return;
       }
-      state.stages = state.stages.map(s => s === stage ? formatted : s);
+
+      if (state.stages.includes(newName)) {
+        showToast('A stage with this name already exists!', '⚠️');
+        return;
+      }
+
+      const oldStage = activeManagingStage;
+      state.stages = state.stages.map(s => s === oldStage ? newName : s);
       state.leads.forEach(lead => {
-        if (lead.stage === stage) lead.stage = formatted;
+        if (lead.stage === oldStage) lead.stage = newName;
       });
+
       saveStagesToStorage();
       saveLeadsToStorage();
+      closeModal('modalManageStage');
       renderApp();
-      showToast(`Stage renamed to "${formatted}".`, '✓');
-    }
+      showToast(`Stage renamed to "${newName}"`, '✓');
+    });
+  }
+
+  if (btnLeft) {
+    btnLeft.addEventListener('click', () => {
+      if (!activeManagingStage) return;
+      const idx = state.stages.indexOf(activeManagingStage);
+      if (idx <= 0) return;
+
+      const temp = state.stages[idx - 1];
+      state.stages[idx - 1] = state.stages[idx];
+      state.stages[idx] = temp;
+
+      saveStagesToStorage();
+      renderApp();
+      openStageOptionsMenu(activeManagingStage);
+      showToast(`Stage "${activeManagingStage}" moved left`, '‹');
+    });
+  }
+
+  if (btnRight) {
+    btnRight.addEventListener('click', () => {
+      if (!activeManagingStage) return;
+      const idx = state.stages.indexOf(activeManagingStage);
+      if (idx < 0 || idx >= state.stages.length - 1) return;
+
+      const temp = state.stages[idx + 1];
+      state.stages[idx + 1] = state.stages[idx];
+      state.stages[idx] = temp;
+
+      saveStagesToStorage();
+      renderApp();
+      openStageOptionsMenu(activeManagingStage);
+      showToast(`Stage "${activeManagingStage}" moved right`, '›');
+    });
+  }
+
+  if (btnDelete) {
+    btnDelete.addEventListener('click', () => {
+      if (!activeManagingStage) return;
+      const stage = activeManagingStage;
+      if (stage === 'NEW' || stage === 'WON') {
+        showToast('Core pipeline stages cannot be deleted.', '⚠️');
+        return;
+      }
+
+      if (state.stages.length <= 2) {
+        showToast('Pipeline must have at least 2 stages.', '⚠️');
+        return;
+      }
+
+      const leadsInStage = state.leads.filter(l => l.stage === stage);
+      if (leadsInStage.length > 0) {
+        const targetStage = reassignSelect?.value || 'NEW';
+        leadsInStage.forEach(lead => {
+          lead.stage = targetStage;
+          lead.timeline.unshift({
+            id: 't-' + Date.now(),
+            type: 'status',
+            title: `Migrated from deleted stage "${stage}" to "${targetStage}"`,
+            timestamp: new Date().toISOString()
+          });
+        });
+        saveLeadsToStorage();
+      }
+
+      state.stages = state.stages.filter(s => s !== stage);
+      saveStagesToStorage();
+      closeModal('modalManageStage');
+      renderApp();
+      showToast(`Stage "${stage}" removed from pipeline`, '🗑️');
+    });
   }
 }
 
@@ -2807,7 +2946,7 @@ function setupActivityComposer() {
     const noteInput = document.getElementById('composerNoteInput');
     const noteText = noteInput.value.trim();
     if (!noteText) {
-      alert('Please enter a note for the activity.');
+      showToast('Please enter a note for the activity.', '⚠️');
       return;
     }
 
@@ -3083,7 +3222,7 @@ function setupModals() {
       if (!stageName) return;
 
       if (state.stages.includes(stageName)) {
-        alert('A stage with this name already exists!');
+        showToast('A stage with this name already exists!', '⚠️');
         return;
       }
 
@@ -3589,7 +3728,7 @@ async function syncDataWithCloud(manual = false) {
     console.error('Cloud Sync failed:', err);
     if (dot) dot.style.background = '#EF4444'; // Red error
     if (manual) {
-      alert(`Cloud Database Sync Error: ${err.message || err}\nCheck your URL and API Key in Database Settings.`);
+      showToast(`Cloud Sync Error: ${err.message || 'Check connection settings'}`, '❌');
     }
   }
 }
@@ -3762,12 +3901,28 @@ function setupDatabaseModal() {
         navigator.clipboard.writeText(SUPABASE_SCHEMA_SQL).then(() => {
           showToast('Supabase SQL Schema copied! 📋');
         }).catch(() => {
-          prompt('Copy Supabase SQL Script:', SUPABASE_SCHEMA_SQL);
+          fallbackCopyText(SUPABASE_SCHEMA_SQL);
         });
       } else {
-        prompt('Copy Supabase SQL Script:', SUPABASE_SCHEMA_SQL);
+        fallbackCopyText(SUPABASE_SCHEMA_SQL);
       }
     });
+  }
+
+  function fallbackCopyText(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      showToast('Supabase SQL Schema copied! 📋');
+    } catch (e) {
+      showToast('Could not auto-copy schema', '⚠️');
+    }
+    document.body.removeChild(ta);
   }
 
   if (form) {
@@ -3848,6 +4003,7 @@ document.addEventListener('DOMContentLoaded', () => {
   setupBoardScrollControls();
   setupTasksListeners();
   setupDatabaseModal();
+  setupManageStageModal();
   setupMobileInteractions();
   setupEventListeners();
   renderApp();
