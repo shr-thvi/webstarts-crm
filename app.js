@@ -1416,11 +1416,15 @@ function updateMetricsAndBadges() {
   const totalValue = activeLeads.reduce((acc, curr) => acc + (Number(curr.value) || 0), 0);
   
   // Pipeline summary in topbar
-  document.getElementById('summaryDealCount').textContent = `${activeLeads.length} deals`;
-  document.getElementById('summaryDealValue').textContent = formatCurrency(totalValue);
+  const summaryDealCount = document.getElementById('summaryDealCount');
+  if (summaryDealCount) summaryDealCount.textContent = `${activeLeads.length} deals`;
+
+  const summaryDealValue = document.getElementById('summaryDealValue');
+  if (summaryDealValue) summaryDealValue.textContent = formatCurrency(totalValue);
 
   // Sidebar badge
-  document.getElementById('totalActiveLeadsBadge').textContent = activeLeads.length;
+  const totalActiveLeadsBadge = document.getElementById('totalActiveLeadsBadge');
+  if (totalActiveLeadsBadge) totalActiveLeadsBadge.textContent = activeLeads.length;
 
   // Overdue followups count
   let overdueCount = 0;
@@ -1444,16 +1448,34 @@ function updateMetricsAndBadges() {
     }
   });
 
-  document.getElementById('dueFollowupsBadge').textContent = overdueCount + dueTodayCount;
-  document.getElementById('overdueCount').textContent = overdueCount;
-  document.getElementById('waitingCount').textContent = waitingCount;
-  document.getElementById('hotCount').textContent = hotCount;
-  document.getElementById('attentionCount').textContent = attentionCount;
+  const dueFollowupsBadge = document.getElementById('dueFollowupsBadge');
+  if (dueFollowupsBadge) dueFollowupsBadge.textContent = overdueCount + dueTodayCount;
+
+  const overdueCountEl = document.getElementById('overdueCount');
+  if (overdueCountEl) overdueCountEl.textContent = overdueCount;
+
+  const waitingCountEl = document.getElementById('waitingCount');
+  if (waitingCountEl) waitingCountEl.textContent = waitingCount;
+
+  const hotCountEl = document.getElementById('hotCount');
+  if (hotCountEl) hotCountEl.textContent = hotCount;
+
+  const attentionCountEl = document.getElementById('attentionCount');
+  if (attentionCountEl) attentionCountEl.textContent = attentionCount;
+
+  // Update counts in dropdown options if dropdown exists
+  const optWaiting = document.querySelector('#extraFilterSelect option[value="waiting-client"]');
+  if (optWaiting) optWaiting.textContent = `Waiting for Client (${waitingCount})`;
+
+  const optOverdue = document.querySelector('#extraFilterSelect option[value="overdue"]');
+  if (optOverdue) optOverdue.textContent = `Overdue Actions (${overdueCount})`;
 }
 
 function checkNextActionAlerts() {
   const banner = document.getElementById('actionAlertBanner');
   const bannerText = document.getElementById('actionAlertText');
+  if (!banner || !bannerText) return;
+
   const activeLeads = state.leads.filter(l => l.stage !== 'LOST');
   const missingActionLeads = activeLeads.filter(l => !l.nextAction || !l.nextAction.title);
 
@@ -2311,9 +2333,12 @@ function renderFollowupsView() {
     }
   });
 
-  document.getElementById('agendaOverdueCount').textContent = overdueCount;
-  document.getElementById('agendaTodayCount').textContent = todayCount;
-  document.getElementById('agendaUpcomingCount').textContent = upcomingCount;
+  const elAgendaOverdue = document.getElementById('agendaOverdueCount');
+  if (elAgendaOverdue) elAgendaOverdue.textContent = overdueCount;
+  const elAgendaToday = document.getElementById('agendaTodayCount');
+  if (elAgendaToday) elAgendaToday.textContent = todayCount;
+  const elAgendaUpcoming = document.getElementById('agendaUpcomingCount');
+  if (elAgendaUpcoming) elAgendaUpcoming.textContent = upcomingCount;
 }
 
 // ============================================================================
@@ -3701,7 +3726,8 @@ function switchView(viewName) {
     review: 'Weekly Sales Review',
     lost: 'Lost Deals Archive'
   };
-  document.getElementById('pageTitle').textContent = titles[viewName] || 'Sales Board';
+  const pageTitleEl = document.getElementById('pageTitle');
+  if (pageTitleEl) pageTitleEl.textContent = titles[viewName] || 'Sales Board';
 
   // Toggle view panels
   document.querySelectorAll('.view-panel').forEach(p => p.classList.remove('active'));
