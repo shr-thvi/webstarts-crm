@@ -8,43 +8,142 @@
 // 1. CONSTANTS & STAGES CONFIGURATION
 // ============================================================================
 const STAGES = ['NEW', 'CONTACTED', 'REPLIED', 'QUALIFIED', 'PROPOSAL', 'NEGOTIATION', 'WON'];
-const STORAGE_KEY = 'samyoj_sales_board_v1';
+const STORAGE_KEY = 'samyoj_sales_board_v3';
 
-// Initial realistic seed data for freelance / agency / B2B sales pipeline
+// Date Offset Utility Helper (defined ahead for seed data)
+function getRelativeDateOffset(daysOffset) {
+  const d = new Date();
+  d.setDate(d.getDate() + daysOffset);
+  return d.toISOString().split('T')[0];
+}
+
+// Comprehensive realistic mock data for all 7 active stages + lost archive
 const SEED_LEADS = [
+  // --- 1. NEW STAGE (4 LEADS) ---
   {
-    id: 'lead-1',
-    name: 'Rohit Sharma',
-    company: 'Shopino',
-    role: 'Founder',
-    project: 'Website Redesign',
-    value: 150000,
-    quotedValue: 140000,
-    clientBudget: '₹1.2L - ₹1.5L',
-    requirement: 'Modern e-commerce landing + custom catalog page. Looking to boost conversion rate ahead of festive quarter.',
+    id: 'lead-101',
+    name: 'Deepika Rao',
+    company: 'Zest Logistics',
+    role: 'Operations Head',
+    project: 'Driver Dispatch UI',
+    value: 165000,
+    quotedValue: 165000,
+    clientBudget: '₹1.5L - ₹1.7L',
+    requirement: 'Real-time driver allocation board with GPS ping and status indicators.',
     source: 'LinkedIn',
-    stage: 'REPLIED',
-    isHot: true,
+    stage: 'NEW',
+    isHot: false,
     contactUrl: 'https://linkedin.com',
     lastActivity: {
-      type: 'reply',
-      text: 'Client replied: Interested, lets discuss requirements this week.',
-      timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString()
+      type: 'note',
+      text: 'Lead identified via supply chain bottlenecks post.',
+      timestamp: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString()
     },
     nextAction: {
-      title: 'Schedule discovery call',
-      dueDate: getRelativeDateOffset(1), // Tomorrow
+      title: 'Send tailored outreach note with logistics case study',
+      dueDate: getRelativeDateOffset(0),
       owner: 'Nirbhay'
     },
     timeline: [
-      { id: 't1', type: 'message', title: 'LinkedIn message sent', note: 'Sent tailored intro regarding mobile store speed optimization.', timestamp: new Date(Date.now() - 26 * 60 * 60 * 1000).toISOString() },
-      { id: 't2', type: 'reply', title: 'Client replied', note: 'Interested, lets discuss requirements this week.', timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString() }
+      { id: 't-101-1', type: 'note', title: 'Lead identified', note: 'Noticed post about dispatch delays. High relevance.', timestamp: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString() }
     ],
-    notes: 'Very clear on what he wants. Concerned about previous agency missing delivery timeline.',
-    createdAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString()
+    notes: 'Mutual connection with Rahul S. Mention during outreach.',
+    createdAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString()
   },
   {
-    id: 'lead-2',
+    id: 'lead-102',
+    name: 'Arjun Nair',
+    company: 'PayFlow India',
+    role: 'Co-founder',
+    project: 'KYC Onboarding Portal',
+    value: 195000,
+    quotedValue: 195000,
+    clientBudget: '₹1.8L - ₹2.2L',
+    requirement: '3-step Aadhaar/PAN verification workflow with instant document scanner.',
+    source: 'Website',
+    stage: 'NEW',
+    isHot: true,
+    contactUrl: 'https://linkedin.com',
+    lastActivity: {
+      type: 'note',
+      text: 'Form inquiry submitted on company website.',
+      timestamp: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString()
+    },
+    nextAction: {
+      title: 'Review inbound requirement & send Calendly link',
+      dueDate: getRelativeDateOffset(0),
+      owner: 'Nirbhay'
+    },
+    timeline: [
+      { id: 't-102-1', type: 'note', title: 'Inbound submission', note: 'Customer wants prototype ready within 3 weeks.', timestamp: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString() }
+    ],
+    notes: 'Raised seed round last month. Budget is flexible if delivery speed is fast.',
+    createdAt: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString()
+  },
+  {
+    id: 'lead-103',
+    name: 'Meera Sen',
+    company: 'EduSphere Learning',
+    role: 'VP Product',
+    project: 'Student Analytics Dashboard',
+    value: 120000,
+    quotedValue: 120000,
+    clientBudget: '₹1.0L - ₹1.3L',
+    requirement: 'Cohort progression graphs, quiz submission heatmaps, and export tools.',
+    source: 'Cold Outreach',
+    stage: 'NEW',
+    isHot: false,
+    contactUrl: 'https://linkedin.com',
+    lastActivity: {
+      type: 'note',
+      text: 'Profile researched on LinkedIn.',
+      timestamp: new Date(Date.now() - 8 * 60 * 60 * 1000).toISOString()
+    },
+    nextAction: {
+      title: 'Craft personalized email referencing student drop-off metrics',
+      dueDate: getRelativeDateOffset(1),
+      owner: 'Nirbhay'
+    },
+    timeline: [
+      { id: 't-103-1', type: 'note', title: 'Lead scouted', note: 'EdTech company expanding into vernacular test prep.', timestamp: new Date(Date.now() - 8 * 60 * 60 * 1000).toISOString() }
+    ],
+    notes: 'Decision maker for UI redesigns.',
+    createdAt: new Date(Date.now() - 8 * 60 * 60 * 1000).toISOString()
+  },
+  {
+    id: 'lead-104',
+    name: 'Rohan Deshmukh',
+    company: 'QuickCart D2C',
+    role: 'Founder',
+    project: '1-Click Checkout Redesign',
+    value: 140000,
+    quotedValue: 140000,
+    clientBudget: '₹1.2L - ₹1.5L',
+    requirement: 'Shopify custom checkout extension with address autocomplete & UPI intent.',
+    source: 'WhatsApp',
+    stage: 'NEW',
+    isHot: true,
+    contactUrl: 'https://linkedin.com',
+    lastActivity: {
+      type: 'note',
+      text: 'Contacted via WhatsApp intro from Kunal.',
+      timestamp: new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString()
+    },
+    nextAction: {
+      title: 'Send audit breakdown of their current checkout drop-offs',
+      dueDate: getRelativeDateOffset(0),
+      owner: 'Nirbhay'
+    },
+    timeline: [
+      { id: 't-104-1', type: 'note', title: 'Warm WhatsApp intro', note: 'Kunal introduced us regarding cart abandonment issues.', timestamp: new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString() }
+    ],
+    notes: 'Experiencing 68% cart drop off on mobile browsers.',
+    createdAt: new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString()
+  },
+
+  // --- 2. CONTACTED STAGE (4 LEADS) ---
+  {
+    id: 'lead-105',
     name: 'Sneha Verma',
     company: 'Doka Health',
     role: 'Product Lead',
@@ -52,7 +151,7 @@ const SEED_LEADS = [
     value: 85000,
     quotedValue: 80000,
     clientBudget: '₹75k - ₹90k',
-    requirement: 'High-converting medical tele-consultation landing page with interactive booking widget.',
+    requirement: 'High-converting medical tele-consultation landing page with doctor booking modal.',
     source: 'Referral',
     stage: 'CONTACTED',
     isHot: false,
@@ -68,13 +167,232 @@ const SEED_LEADS = [
       owner: 'Nirbhay'
     },
     timeline: [
-      { id: 't3', type: 'message', title: 'Case study shared', note: 'Sent link to our previous telemedicine UI case study.', timestamp: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString() }
+      { id: 't-105-1', type: 'message', title: 'Case study shared', note: 'Sent link to our previous telemedicine UI case study.', timestamp: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString() }
     ],
     notes: 'Referred by Varun. High trust factor.',
     createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString()
   },
   {
-    id: 'lead-3',
+    id: 'lead-106',
+    name: 'Ananya Roy',
+    company: 'FinPulse Software',
+    role: 'Founder',
+    project: 'Payment Gateway UI',
+    value: 200000,
+    quotedValue: 200000,
+    clientBudget: '₹2L',
+    requirement: 'Embedded checkout flow redesign with multi-currency selector.',
+    source: 'LinkedIn',
+    stage: 'CONTACTED',
+    isHot: false,
+    contactUrl: 'https://linkedin.com',
+    lastActivity: {
+      type: 'message',
+      text: 'Sent follow-up message with audit observations.',
+      timestamp: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString()
+    },
+    nextAction: {
+      title: 'Follow up #2 with live interactive prototype link',
+      dueDate: getRelativeDateOffset(-2), // Overdue by 2 days!
+      owner: 'Nirbhay'
+    },
+    timeline: [
+      { id: 't-106-1', type: 'message', title: 'Initial outreach', note: 'Outreach sent via LinkedIn InMail.', timestamp: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString() },
+      { id: 't-106-2', type: 'message', title: 'Follow-up #1', note: 'Sent quick note inquiring if checkout UX was on Q3 roadmap.', timestamp: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString() }
+    ],
+    notes: 'Needs gentle reminder. Follow up before Friday.',
+    createdAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
+  },
+  {
+    id: 'lead-107',
+    name: 'Karthik Menon',
+    company: 'SecureCloud DevOps',
+    role: 'Head of Engineering',
+    project: 'Incident Alert Board',
+    value: 280000,
+    quotedValue: 280000,
+    clientBudget: '₹2.5L - ₹3.0L',
+    requirement: 'Server uptime status monitor with push notifications & PagerDuty sync.',
+    source: 'LinkedIn',
+    stage: 'CONTACTED',
+    isHot: true,
+    contactUrl: 'https://linkedin.com',
+    lastActivity: {
+      type: 'message',
+      text: 'Sent personalized connection note regarding DevOps alerts.',
+      timestamp: new Date(Date.now() - 20 * 60 * 60 * 1000).toISOString()
+    },
+    nextAction: {
+      title: 'Check connection acceptance on LinkedIn',
+      dueDate: getRelativeDateOffset(1),
+      owner: 'Nirbhay'
+    },
+    timeline: [
+      { id: 't-107-1', type: 'message', title: 'Outreach sent', note: 'Pointed out clean layout benefits for high-stress on-call engineers.', timestamp: new Date(Date.now() - 20 * 60 * 60 * 1000).toISOString() }
+    ],
+    notes: 'High value engineering client.',
+    createdAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString()
+  },
+  {
+    id: 'lead-108',
+    name: 'Pooja Bansal',
+    company: 'UrbanNest Spaces',
+    role: 'Marketing Lead',
+    project: 'Commercial Property Showcase',
+    value: 115000,
+    quotedValue: 115000,
+    clientBudget: '₹1.0L - ₹1.2L',
+    requirement: 'Virtual tour floorplan viewer with 360-degree panorama embed.',
+    source: 'Referral',
+    stage: 'CONTACTED',
+    isHot: false,
+    contactUrl: 'https://linkedin.com',
+    lastActivity: {
+      type: 'message',
+      text: 'Intro email sent with portfolio samples.',
+      timestamp: new Date(Date.now() - 18 * 60 * 60 * 1000).toISOString()
+    },
+    nextAction: {
+      title: 'Call to confirm receipt of portfolio deck',
+      dueDate: getRelativeDateOffset(0), // Today
+      owner: 'Nirbhay'
+    },
+    timeline: [
+      { id: 't-108-1', type: 'message', title: 'Portfolio deck sent', note: 'Sent 3 previous property builder projects.', timestamp: new Date(Date.now() - 18 * 60 * 60 * 1000).toISOString() }
+    ],
+    notes: 'Looking to launch before Diwali.',
+    createdAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString()
+  },
+
+  // --- 3. REPLIED STAGE (4 LEADS) ---
+  {
+    id: 'lead-109',
+    name: 'Rohit Sharma',
+    company: 'Shopino',
+    role: 'Founder',
+    project: 'Website Redesign',
+    value: 150000,
+    quotedValue: 140000,
+    clientBudget: '₹1.2L - ₹1.5L',
+    requirement: 'Modern e-commerce landing + custom catalog page. Looking to boost conversion rate.',
+    source: 'LinkedIn',
+    stage: 'REPLIED',
+    isHot: true,
+    contactUrl: 'https://linkedin.com',
+    lastActivity: {
+      type: 'reply',
+      text: 'Client replied: Interested, lets discuss requirements this week.',
+      timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString()
+    },
+    nextAction: {
+      title: 'Schedule discovery call for tomorrow afternoon',
+      dueDate: getRelativeDateOffset(1), // Tomorrow
+      owner: 'Nirbhay'
+    },
+    timeline: [
+      { id: 't-109-1', type: 'message', title: 'LinkedIn message sent', note: 'Sent tailored intro regarding mobile store speed.', timestamp: new Date(Date.now() - 26 * 60 * 60 * 1000).toISOString() },
+      { id: 't-109-2', type: 'reply', title: 'Client replied', note: 'Interested, lets discuss requirements this week.', timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString() }
+    ],
+    notes: 'Very clear on what he wants. Needs 4-week turnaround.',
+    createdAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString()
+  },
+  {
+    id: 'lead-110',
+    name: 'Gaurav Khanna',
+    company: 'LogiSmart India',
+    role: 'CTO',
+    project: 'Route Optimization Dashboard',
+    value: 210000,
+    quotedValue: 210000,
+    clientBudget: '₹2.0L - ₹2.5L',
+    requirement: 'Dynamic fleet dispatch grid with Leaflet map markers and real-time alerts.',
+    source: 'LinkedIn',
+    stage: 'REPLIED',
+    isHot: true,
+    contactUrl: 'https://linkedin.com',
+    lastActivity: {
+      type: 'reply',
+      text: 'Replied: Can you show existing dispatch interfaces you built?',
+      timestamp: new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString()
+    },
+    nextAction: {
+      title: 'Send demo video link and propose 20-min call',
+      dueDate: getRelativeDateOffset(0), // Today
+      owner: 'Nirbhay'
+    },
+    timeline: [
+      { id: 't-110-1', type: 'message', title: 'Initial pitch sent', note: 'Shared thoughts on reducing map lag.', timestamp: new Date(Date.now() - 28 * 60 * 60 * 1000).toISOString() },
+      { id: 't-110-2', type: 'reply', title: 'Positive reply received', note: 'Asked for video walkthrough of prior work.', timestamp: new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString() }
+    ],
+    notes: 'Technical buyer. Values frontend speed and zero framework bloat.',
+    createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString()
+  },
+  {
+    id: 'lead-111',
+    name: 'Simran Kaur',
+    company: 'MediTrack Lab',
+    role: 'Director',
+    project: 'Patient Report Delivery App',
+    value: 95000,
+    quotedValue: 95000,
+    clientBudget: '₹90k - ₹1.1L',
+    requirement: 'Patient portal with PDF report download and WhatsApp delivery trigger.',
+    source: 'Website',
+    stage: 'REPLIED',
+    isHot: false,
+    contactUrl: 'https://linkedin.com',
+    lastActivity: {
+      type: 'reply',
+      text: 'Replied to inquiry: Available Thursday at 4 PM.',
+      timestamp: new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString()
+    },
+    nextAction: {
+      title: 'Send Google Meet calendar invite for Thursday',
+      dueDate: getRelativeDateOffset(0), // Today
+      owner: 'Nirbhay'
+    },
+    timeline: [
+      { id: 't-111-1', type: 'message', title: 'Initial response sent', note: 'Shared basic pricing bands and timeline.', timestamp: new Date(Date.now() - 30 * 60 * 60 * 1000).toISOString() },
+      { id: 't-111-2', type: 'reply', title: 'Meeting proposed', note: 'Client agreed to call on Thursday.', timestamp: new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString() }
+    ],
+    notes: 'Need Hindi / English dual language option.',
+    createdAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString()
+  },
+  {
+    id: 'lead-112',
+    name: 'Aditya Joshi',
+    company: 'FitVibe Gyms',
+    role: 'Founder',
+    project: 'Member Booking Web App',
+    value: 130000,
+    quotedValue: 130000,
+    clientBudget: '₹1.2L',
+    requirement: 'Slot reservation calendar and trainer scheduling with QR check-in.',
+    source: 'Cold Outreach',
+    stage: 'REPLIED',
+    isHot: false,
+    contactUrl: 'https://linkedin.com',
+    lastActivity: {
+      type: 'reply',
+      text: 'Replied: Sounds relevant. Does it integrate with Razorpay?',
+      timestamp: new Date(Date.now() - 10 * 60 * 60 * 1000).toISOString()
+    },
+    nextAction: {
+      title: 'Confirm Razorpay webhook support & share 1-pager',
+      dueDate: getRelativeDateOffset(1),
+      owner: 'Nirbhay'
+    },
+    timeline: [
+      { id: 't-112-1', type: 'message', title: 'Cold pitch', note: 'Shared gym booking bottlenecks.', timestamp: new Date(Date.now() - 36 * 60 * 60 * 1000).toISOString() },
+      { id: 't-112-2', type: 'reply', title: 'Inquiry on payments', note: 'Confirmed high intent if payment integration is smooth.', timestamp: new Date(Date.now() - 10 * 60 * 60 * 1000).toISOString() }
+    ],
+    notes: 'Has 4 locations in Pune. Potential for multi-branch license.',
+    createdAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString()
+  },
+
+  // --- 4. QUALIFIED STAGE (4 LEADS) ---
+  {
+    id: 'lead-113',
     name: 'Vikram Singh',
     company: 'CloudBase Systems',
     role: 'CTO',
@@ -82,7 +400,7 @@ const SEED_LEADS = [
     value: 240000,
     quotedValue: 240000,
     clientBudget: '₹2.5L',
-    requirement: 'Complete overhaul of tenant administration console and billing graphs using modern clean CSS.',
+    requirement: 'Overhaul of tenant administration console and billing graphs using modern clean CSS.',
     source: 'LinkedIn',
     stage: 'QUALIFIED',
     isHot: true,
@@ -98,13 +416,105 @@ const SEED_LEADS = [
       owner: 'Nirbhay'
     },
     timeline: [
-      { id: 't4', type: 'meeting', title: 'Discovery call held', note: 'Technical discussion went well. Need 4 weeks sprint.', timestamp: new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString() }
+      { id: 't-113-1', type: 'meeting', title: 'Discovery call held', note: 'Technical discussion went well. Need 4 weeks sprint.', timestamp: new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString() }
     ],
-    notes: 'Technical founder. Prefers clean code without frontend bloat.',
+    notes: 'Technical founder. Clean architecture is paramount.',
     createdAt: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString()
   },
   {
-    id: 'lead-4',
+    id: 'lead-114',
+    name: 'Abhishek Murthy',
+    company: 'NeoBank API Labs',
+    role: 'VP Engineering',
+    project: 'Dev Portal & Sandbox UI',
+    value: 350000,
+    quotedValue: 350000,
+    clientBudget: '₹3.5L - ₹4.0L',
+    requirement: 'API key management, request logging table, and interactive Swagger sandbox.',
+    source: 'Referral',
+    stage: 'QUALIFIED',
+    isHot: true,
+    contactUrl: 'https://linkedin.com',
+    lastActivity: {
+      type: 'call',
+      text: '45-min technical scope review completed.',
+      timestamp: new Date(Date.now() - 8 * 60 * 60 * 1000).toISOString()
+    },
+    nextAction: {
+      title: 'Draft architecture overview and deliver formal scope doc',
+      dueDate: getRelativeDateOffset(1), // Tomorrow
+      owner: 'Nirbhay'
+    },
+    timeline: [
+      { id: 't-114-1', type: 'call', title: 'Tech alignment call', note: 'Covered security tokens, key revocation, and test credit mocking.', timestamp: new Date(Date.now() - 8 * 60 * 60 * 1000).toISOString() }
+    ],
+    notes: 'Strict security audit required before deployment.',
+    createdAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString()
+  },
+  {
+    id: 'lead-115',
+    name: 'Tanvi Saxena',
+    company: 'StyleVibe Fashion',
+    role: 'Head of Growth',
+    project: 'Inventory Analytics Grid',
+    value: 130000,
+    quotedValue: 130000,
+    clientBudget: '₹1.2L - ₹1.4L',
+    requirement: 'Stock replenishment forecast table with SKU filters and CSV batch upload.',
+    source: 'Website',
+    stage: 'QUALIFIED',
+    isHot: false,
+    contactUrl: 'https://linkedin.com',
+    lastActivity: {
+      type: 'meeting',
+      text: 'Walked through their existing Excel sheets.',
+      timestamp: new Date(Date.now() - 22 * 60 * 60 * 1000).toISOString()
+    },
+    nextAction: {
+      title: 'Send wireframe mockup of the inventory forecast table',
+      dueDate: getRelativeDateOffset(2),
+      owner: 'Nirbhay'
+    },
+    timeline: [
+      { id: 't-115-1', type: 'meeting', title: 'Workflow walk-through', note: 'Reviewed daily pain points with inventory stockouts.', timestamp: new Date(Date.now() - 22 * 60 * 60 * 1000).toISOString() }
+    ],
+    notes: 'Currently losing 2 days every week doing manual reconciliations.',
+    createdAt: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString()
+  },
+  {
+    id: 'lead-116',
+    name: 'Varun Malhotra',
+    company: 'FinTrack Analytics',
+    role: 'CEO',
+    project: 'Executive Revenue Dashboard',
+    value: 185000,
+    quotedValue: 185000,
+    clientBudget: '₹1.8L',
+    requirement: 'Clean KPI overview: MRR, Churn, CAC, LTV charts with zero chart bloat.',
+    source: 'LinkedIn',
+    stage: 'QUALIFIED',
+    isHot: false,
+    contactUrl: 'https://linkedin.com',
+    lastActivity: {
+      type: 'call',
+      text: 'Budget and deadline confirmed: ₹1.85L / 3 weeks.',
+      timestamp: new Date(Date.now() - 16 * 60 * 60 * 1000).toISOString()
+    },
+    nextAction: {
+      title: 'Deliver proposal with 3 payment milestones',
+      dueDate: getRelativeDateOffset(1),
+      owner: 'Nirbhay'
+    },
+    timeline: [
+      { id: 't-116-1', type: 'call', title: 'Scope qualification', note: 'Agreed on 5 core widgets and clean SVG charts.', timestamp: new Date(Date.now() - 16 * 60 * 60 * 1000).toISOString() }
+    ],
+    notes: 'Wants delivery by end of the month for board review.',
+    createdAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString()
+  },
+
+  // --- 5. PROPOSAL STAGE (4 LEADS) ---
+  {
+    id: 'lead-117',
     name: 'Priya Patel',
     company: 'NexGen AI',
     role: 'Co-founder',
@@ -120,7 +530,7 @@ const SEED_LEADS = [
     lastActivity: {
       type: 'proposal',
       text: 'Detailed PDF proposal delivered.',
-      timestamp: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString()
+      timestamp: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString()
     },
     nextAction: {
       title: 'Proposal review call with co-founders',
@@ -128,13 +538,105 @@ const SEED_LEADS = [
       owner: 'Nirbhay'
     },
     timeline: [
-      { id: 't5', type: 'proposal', title: 'Proposal delivered', note: 'Scope includes 3 milestone payments with verification gates.', timestamp: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString() }
+      { id: 't-117-1', type: 'proposal', title: 'Proposal delivered', note: 'Scope includes 3 milestone payments with verification gates.', timestamp: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString() }
     ],
     notes: 'Decision makers are Priya and her engineering lead.',
     createdAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
   },
   {
-    id: 'lead-5',
+    id: 'lead-118',
+    name: 'Siddharth Jain',
+    company: 'Omnichannel Retail',
+    role: 'Director of Tech',
+    project: 'POS Touch Interface',
+    value: 260000,
+    quotedValue: 260000,
+    clientBudget: '₹2.5L',
+    requirement: 'Tablet-friendly Point of Sale cashier screen with barcode scanner input.',
+    source: 'Referral',
+    stage: 'PROPOSAL',
+    isHot: false,
+    contactUrl: 'https://linkedin.com',
+    lastActivity: {
+      type: 'proposal',
+      text: 'Scope proposal sent 4 days ago.',
+      timestamp: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString()
+    },
+    nextAction: {
+      title: 'Follow up on proposal review status',
+      dueDate: getRelativeDateOffset(-1), // Overdue by 1 day!
+      owner: 'Nirbhay'
+    },
+    timeline: [
+      { id: 't-118-1', type: 'proposal', title: 'Proposal sent', note: 'Quoted ₹2.60L with 4 weeks delivery guarantee.', timestamp: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString() }
+    ],
+    notes: 'Client was on travel till Tuesday. Ready for decision.',
+    createdAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString()
+  },
+  {
+    id: 'lead-119',
+    name: 'Neha Kulkarni',
+    company: 'WealthCraft Advisory',
+    role: 'Managing Partner',
+    project: 'Client Portfolio Reporting',
+    value: 175000,
+    quotedValue: 175000,
+    clientBudget: '₹1.5L - ₹1.8L',
+    requirement: 'Automated quarterly PDF wealth statements with asset allocation charts.',
+    source: 'LinkedIn',
+    stage: 'PROPOSAL',
+    isHot: true,
+    contactUrl: 'https://linkedin.com',
+    lastActivity: {
+      type: 'proposal',
+      text: 'Commercial quote and timeline delivered.',
+      timestamp: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString()
+    },
+    nextAction: {
+      title: 'Call Neha to discuss report templates and approval',
+      dueDate: getRelativeDateOffset(1),
+      owner: 'Nirbhay'
+    },
+    timeline: [
+      { id: 't-119-1', type: 'proposal', title: 'Proposal delivered', note: 'Sent commercial breakdown with PDF generator samples.', timestamp: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString() }
+    ],
+    notes: 'Very pleased with design samples. Budget is approved by partners.',
+    createdAt: new Date(Date.now() - 6 * 24 * 60 * 60 * 1000).toISOString()
+  },
+  {
+    id: 'lead-120',
+    name: 'Manish Tewari',
+    company: 'CarePulse Telehealth',
+    role: 'VP Operations',
+    project: 'Doctor Consultation Roster',
+    value: 145000,
+    quotedValue: 145000,
+    clientBudget: '₹1.3L - ₹1.5L',
+    requirement: 'Doctor shift planning grid with leave management & instant swap.',
+    source: 'Referral',
+    stage: 'PROPOSAL',
+    isHot: false,
+    contactUrl: 'https://linkedin.com',
+    lastActivity: {
+      type: 'proposal',
+      text: 'Proposal delivered via email with video demo.',
+      timestamp: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString()
+    },
+    nextAction: {
+      title: 'Follow up to schedule closing review call',
+      dueDate: getRelativeDateOffset(0), // Today
+      owner: 'Nirbhay'
+    },
+    timeline: [
+      { id: 't-120-1', type: 'proposal', title: 'Proposal sent', note: 'Sent detailed timeline breaking down the roster UI.', timestamp: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString() }
+    ],
+    notes: 'Need to ensure mobile browser compatibility for doctors on the move.',
+    createdAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
+  },
+
+  // --- 6. NEGOTIATION STAGE (4 LEADS) ---
+  {
+    id: 'lead-121',
     name: 'Amit Joshi',
     company: 'AgroVeda',
     role: 'Director',
@@ -158,13 +660,105 @@ const SEED_LEADS = [
       owner: 'Nirbhay'
     },
     timeline: [
-      { id: 't6', type: 'call', title: 'Pricing negotiation', note: 'Agreed to remove analytics export module in v1 to fit ₹1.35L.', timestamp: new Date(Date.now() - 18 * 60 * 60 * 1000).toISOString() }
+      { id: 't-121-1', type: 'call', title: 'Pricing negotiation', note: 'Agreed to remove analytics export module in v1 to fit ₹1.35L.', timestamp: new Date(Date.now() - 18 * 60 * 60 * 1000).toISOString() }
     ],
     notes: 'Ready to close as soon as updated contract is delivered.',
     createdAt: new Date(Date.now() - 9 * 24 * 60 * 60 * 1000).toISOString()
   },
   {
-    id: 'lead-6',
+    id: 'lead-122',
+    name: 'Rajesh Singhania',
+    company: 'Singhania Logistics',
+    role: 'Managing Director',
+    project: 'Warehouse Fleet Dashboard',
+    value: 270000,
+    quotedValue: 300000,
+    clientBudget: '₹2.5L - ₹2.7L',
+    requirement: 'Warehouse loading dock management panel with gate pass scanner.',
+    source: 'Referral',
+    stage: 'NEGOTIATION',
+    isHot: true,
+    contactUrl: 'https://linkedin.com',
+    lastActivity: {
+      type: 'call',
+      text: 'Agreed on ₹2.70L if maintenance period is 60 days.',
+      timestamp: new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString()
+    },
+    nextAction: {
+      title: 'Send formal SLA agreement with 60-day warranty clause',
+      dueDate: getRelativeDateOffset(1), // Tomorrow
+      owner: 'Nirbhay'
+    },
+    timeline: [
+      { id: 't-122-1', type: 'call', title: 'Contract negotiation', note: 'Reduced from ₹3.00L to ₹2.70L in exchange for quick 50% advance.', timestamp: new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString() }
+    ],
+    notes: 'High volume client. Has 6 additional warehouses planning rollout.',
+    createdAt: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString()
+  },
+  {
+    id: 'lead-123',
+    name: 'Devika Pillai',
+    company: 'CoreSaaS Platform',
+    role: 'VP Product',
+    project: 'Enterprise RBAC Console',
+    value: 200000,
+    quotedValue: 220000,
+    clientBudget: '₹1.9L - ₹2.1L',
+    requirement: 'Permissions matrix, role hierarchy builder, and audit trail view.',
+    source: 'LinkedIn',
+    stage: 'NEGOTIATION',
+    isHot: true,
+    contactUrl: 'https://linkedin.com',
+    lastActivity: {
+      type: 'meeting',
+      text: 'Legal team reviewed master service agreement.',
+      timestamp: new Date(Date.now() - 8 * 60 * 60 * 1000).toISOString()
+    },
+    nextAction: {
+      title: 'Deliver signed MSA and request PO creation',
+      dueDate: getRelativeDateOffset(0), // Today
+      owner: 'Nirbhay'
+    },
+    timeline: [
+      { id: 't-123-1', type: 'meeting', title: 'Legal & terms signoff', note: 'All terms approved. Quoted ₹2.2L adjusted to ₹2.0L flat.', timestamp: new Date(Date.now() - 8 * 60 * 60 * 1000).toISOString() }
+    ],
+    notes: 'PO being issued this week.',
+    createdAt: new Date(Date.now() - 11 * 24 * 60 * 60 * 1000).toISOString()
+  },
+  {
+    id: 'lead-124',
+    name: 'Tarun Grover',
+    company: 'DocuSigner India',
+    role: 'Founder',
+    project: 'Digital Signatures Dashboard',
+    value: 160000,
+    quotedValue: 175000,
+    clientBudget: '₹1.5L',
+    requirement: 'Aadhaar eSign completion tracker and audit certificate generation.',
+    source: 'Cold Outreach',
+    stage: 'NEGOTIATION',
+    isHot: false,
+    contactUrl: 'https://linkedin.com',
+    lastActivity: {
+      type: 'message',
+      text: 'Client requested split payment across 4 milestones.',
+      timestamp: new Date(Date.now() - 14 * 60 * 60 * 1000).toISOString()
+    },
+    nextAction: {
+      title: 'Approve 4-milestone payment schedule and send invoice link',
+      dueDate: getRelativeDateOffset(0), // Today
+      owner: 'Nirbhay'
+    },
+    timeline: [
+      { id: 't-124-1', type: 'message', title: 'Milestone structure agreed', note: '25% upfront, 25% UI signoff, 25% integration, 25% launch.', timestamp: new Date(Date.now() - 14 * 60 * 60 * 1000).toISOString() }
+    ],
+    notes: 'Very eager to start next Monday.',
+    createdAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString()
+  },
+
+  // --- 7. WON STAGE (4 LEADS) ---
+  {
+    id: 'lead-125',
     name: 'Kunal Kapoor',
     company: 'ScaleUp Ventures',
     role: 'Managing Partner',
@@ -188,71 +782,262 @@ const SEED_LEADS = [
       owner: 'Nirbhay'
     },
     timeline: [
-      { id: 't7', type: 'deal', title: 'Deal closed won', note: '₹90,000 advance cleared in bank.', timestamp: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString() }
+      { id: 't-125-1', type: 'deal', title: 'Deal closed won', note: '₹90,000 advance cleared in bank.', timestamp: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString() }
     ],
     notes: 'Great client. Potential for recurring monthly retainer.',
     createdAt: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString()
   },
   {
-    id: 'lead-7',
-    name: 'Deepika Rao',
-    company: 'Zest Logistics',
-    role: 'Operations Head',
-    project: 'Driver Dispatch UI',
-    value: 165000,
-    quotedValue: 165000,
-    clientBudget: '₹1.5L - ₹1.7L',
-    requirement: 'Dispatch allocation panel with status pings.',
-    source: 'LinkedIn',
-    stage: 'NEW',
-    isHot: false,
+    id: 'lead-126',
+    name: 'Alok Gupta',
+    company: 'PrimeFin Loans',
+    role: 'CTO',
+    project: 'Loan Calculator & Application Portal',
+    value: 250000,
+    quotedValue: 250000,
+    clientBudget: '₹2.5L',
+    requirement: 'Interactive EMI slider, eligibility score calculator, and document upload.',
+    source: 'Website',
+    stage: 'WON',
+    isHot: true,
     contactUrl: 'https://linkedin.com',
     lastActivity: {
-      type: 'note',
-      text: 'Lead profile reviewed and validated.',
-      timestamp: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString()
+      type: 'deal',
+      text: 'Contract signed. Initial milestone payment processed.',
+      timestamp: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString()
     },
     nextAction: {
-      title: 'Send first intro message on LinkedIn',
-      dueDate: getRelativeDateOffset(0), // Today
+      title: 'Deliver high-fidelity prototype in Figma',
+      dueDate: getRelativeDateOffset(4),
       owner: 'Nirbhay'
     },
     timeline: [
-      { id: 't8', type: 'note', title: 'Lead identified', note: 'Found through post on supply chain logistics bottlenecks.', timestamp: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString() }
+      { id: 't-126-1', type: 'deal', title: 'Deal closed won', note: '₹1,25,000 deposit cleared.', timestamp: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString() }
     ],
-    notes: 'Mention mutual connection Rahul in outreach note.',
-    createdAt: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString()
+    notes: 'Smooth sales cycle. Closed in 10 days.',
+    createdAt: new Date(Date.now() - 12 * 24 * 60 * 60 * 1000).toISOString()
   },
   {
-    id: 'lead-8',
-    name: 'Ananya Roy',
-    company: 'FinPulse Software',
+    id: 'lead-127',
+    name: 'Ritika Sethi',
+    company: 'EcoGoods Direct',
     role: 'Founder',
-    project: 'Payment Gateway UI',
-    value: 200000,
-    quotedValue: 200000,
-    clientBudget: '₹2L',
-    requirement: 'Embedded checkout flow redesign.',
-    source: 'LinkedIn',
-    stage: 'CONTACTED',
+    project: 'Sustainable Packaging Store',
+    value: 140000,
+    quotedValue: 140000,
+    clientBudget: '₹1.4L',
+    requirement: 'Custom product customizer with sample request checkout.',
+    source: 'Referral',
+    stage: 'WON',
     isHot: false,
     contactUrl: 'https://linkedin.com',
     lastActivity: {
-      type: 'message',
-      text: 'Sent follow up message with audit observations.',
-      timestamp: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString()
+      type: 'deal',
+      text: 'Deal won! Project kickoff scheduled.',
+      timestamp: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString()
     },
     nextAction: {
-      title: 'Follow up #2 with live prototype link',
-      dueDate: getRelativeDateOffset(-2), // Overdue by 2 days!
+      title: 'Complete architecture setup and wireframe review',
+      dueDate: getRelativeDateOffset(2),
       owner: 'Nirbhay'
     },
     timeline: [
-      { id: 't9', type: 'message', title: 'Initial outreach', note: 'Outreach sent via LinkedIn InMail.', timestamp: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString() },
-      { id: 't10', type: 'message', title: 'Follow-up #1', note: 'Sent quick note inquiring if checkout UX was on this quarter road-map.', timestamp: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString() }
+      { id: 't-127-1', type: 'deal', title: 'Deal won', note: 'Signed agreement received via DocuSign.', timestamp: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString() }
     ],
-    notes: 'Overdue follow-up needed. Needs gentle reminder.',
-    createdAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
+    notes: 'Referred by Rohit from Shopino.',
+    createdAt: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString()
+  },
+  {
+    id: 'lead-128',
+    name: 'Farhan Akhtar',
+    company: 'CodeStudio Labs',
+    role: 'CEO',
+    project: 'Developer Workspace Redesign',
+    value: 310000,
+    quotedValue: 310000,
+    clientBudget: '₹3.0L - ₹3.5L',
+    requirement: 'Dark-mode first developer console with code snippets & log streamer.',
+    source: 'LinkedIn',
+    stage: 'WON',
+    isHot: true,
+    contactUrl: 'https://linkedin.com',
+    lastActivity: {
+      type: 'deal',
+      text: 'Deal closed won. 100% upfront milestone cleared.',
+      timestamp: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString()
+    },
+    nextAction: {
+      title: 'Deliver Phase 1 UI components in staging environment',
+      dueDate: getRelativeDateOffset(5),
+      owner: 'Nirbhay'
+    },
+    timeline: [
+      { id: 't-128-1', type: 'deal', title: 'Deal won', note: 'Full upfront payment received.', timestamp: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString() }
+    ],
+    notes: 'Premium client. Zero friction sales conversation.',
+    createdAt: new Date(Date.now() - 18 * 24 * 60 * 60 * 1000).toISOString()
+  },
+
+  // --- 8. LOST DEALS ARCHIVE (5 LEADS WITH REASONS) ---
+  {
+    id: 'lead-129',
+    name: 'Harish Mehta',
+    company: 'SwiftPay Payments',
+    role: 'Product Lead',
+    project: 'Merchant Checkout Plugin',
+    value: 180000,
+    quotedValue: 180000,
+    clientBudget: '₹80,000',
+    requirement: 'WooCommerce & Magento payment extension.',
+    source: 'Website',
+    stage: 'LOST',
+    isHot: false,
+    contactUrl: 'https://linkedin.com',
+    lostReason: 'Price',
+    lostNote: 'Client budget was strictly capped at ₹80k. We declined to compromise engineering quality.',
+    lastActivity: {
+      type: 'deal',
+      text: 'Deal archived as Lost (Price / Budget mismatch)',
+      timestamp: new Date(Date.now() - 6 * 24 * 60 * 60 * 1000).toISOString()
+    },
+    nextAction: {
+      title: 'Keep on quarterly newsletter touchpoint',
+      dueDate: getRelativeDateOffset(45),
+      owner: 'Nirbhay'
+    },
+    timeline: [
+      { id: 't-129-1', type: 'deal', title: 'Deal lost: Price', note: 'Client chose low-cost freelance team.', timestamp: new Date(Date.now() - 6 * 24 * 60 * 60 * 1000).toISOString() }
+    ],
+    notes: 'May return if freelance team fails to deliver quality.',
+    createdAt: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString()
+  },
+  {
+    id: 'lead-130',
+    name: 'Bhavna Chawla',
+    company: 'Medix Pharma',
+    role: 'Operations Director',
+    project: 'Doctor Appointment Scheduler',
+    value: 110000,
+    quotedValue: 110000,
+    clientBudget: '₹1.1L',
+    requirement: 'Clinic doctor roster and appointment slot bookings.',
+    source: 'Cold Outreach',
+    stage: 'LOST',
+    isHot: false,
+    contactUrl: 'https://linkedin.com',
+    lostReason: 'Timing',
+    lostNote: 'Hospital board deferred all software updates until Q4 budget allocations.',
+    lastActivity: {
+      type: 'deal',
+      text: 'Deal archived as Lost (Timing / Postponed)',
+      timestamp: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString()
+    },
+    nextAction: {
+      title: 'Re-engage in Q4 when hospital budget unlocks',
+      dueDate: getRelativeDateOffset(60),
+      owner: 'Nirbhay'
+    },
+    timeline: [
+      { id: 't-130-1', type: 'deal', title: 'Deal lost: Timing', note: 'Project postponed till next fiscal quarter.', timestamp: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString() }
+    ],
+    notes: 'Good relationship. Timing issue only.',
+    createdAt: new Date(Date.now() - 16 * 24 * 60 * 60 * 1000).toISOString()
+  },
+  {
+    id: 'lead-131',
+    name: 'Naveen Reddy',
+    company: 'AgroTech Cold Chain',
+    role: 'COO',
+    project: 'IoT Temperature Dashboard',
+    value: 240000,
+    quotedValue: 240000,
+    clientBudget: '₹2.5L',
+    requirement: 'Live sensor monitoring panel for refrigerated reefer trucks.',
+    source: 'LinkedIn',
+    stage: 'LOST',
+    isHot: false,
+    contactUrl: 'https://linkedin.com',
+    lostReason: 'Competitor',
+    lostNote: 'Decided to build using in-house hardware engineering team.',
+    lastActivity: {
+      type: 'deal',
+      text: 'Deal archived as Lost (Chose competitor / in-house)',
+      timestamp: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString()
+    },
+    nextAction: {
+      title: 'None (Closed Archive)',
+      dueDate: '',
+      owner: 'Nirbhay'
+    },
+    timeline: [
+      { id: 't-131-1', type: 'deal', title: 'Deal lost: Competitor', note: 'In-house team took over the dashboard build.', timestamp: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString() }
+    ],
+    notes: 'Wished them the best.',
+    createdAt: new Date(Date.now() - 20 * 24 * 60 * 60 * 1000).toISOString()
+  },
+  {
+    id: 'lead-132',
+    name: 'Swati Mishra',
+    company: 'TalentHunt HR',
+    role: 'Co-founder',
+    project: 'Candidate Tracking Portal',
+    value: 90000,
+    quotedValue: 90000,
+    clientBudget: '₹85k',
+    requirement: 'Resume parser and candidate scorecard grid.',
+    source: 'LinkedIn',
+    stage: 'LOST',
+    isHot: false,
+    contactUrl: 'https://linkedin.com',
+    lostReason: 'No response',
+    lostNote: 'Prospect went completely dark after 3 outreach attempts and proposal delivery.',
+    lastActivity: {
+      type: 'deal',
+      text: 'Deal archived as Lost (No response / Went cold)',
+      timestamp: new Date(Date.now() - 12 * 24 * 60 * 60 * 1000).toISOString()
+    },
+    nextAction: {
+      title: 'None (Dormant lead)',
+      dueDate: '',
+      owner: 'Nirbhay'
+    },
+    timeline: [
+      { id: 't-132-1', type: 'deal', title: 'Deal lost: No response', note: 'Marked dormant after no reply to follow-ups.', timestamp: new Date(Date.now() - 12 * 24 * 60 * 60 * 1000).toISOString() }
+    ],
+    notes: 'No response received.',
+    createdAt: new Date(Date.now() - 22 * 24 * 60 * 60 * 1000).toISOString()
+  },
+  {
+    id: 'lead-133',
+    name: 'Sameer Joshi',
+    company: 'CryptoVault Labs',
+    role: 'Founder',
+    project: 'Web3 Staking Interface',
+    value: 380000,
+    quotedValue: 380000,
+    clientBudget: '₹3.5L',
+    requirement: 'Smart contract liquidity staking UI with wallet connector.',
+    source: 'Cold Outreach',
+    stage: 'LOST',
+    isHot: false,
+    contactUrl: 'https://linkedin.com',
+    lostReason: 'Wrong fit',
+    lostNote: 'Client required Solidity smart contract audit and backend re-indexing outside our frontend scope.',
+    lastActivity: {
+      type: 'deal',
+      text: 'Deal archived as Lost (Wrong scope or technical fit)',
+      timestamp: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString()
+    },
+    nextAction: {
+      title: 'Referred client to Web3 audit partner',
+      dueDate: '',
+      owner: 'Nirbhay'
+    },
+    timeline: [
+      { id: 't-133-1', type: 'deal', title: 'Deal lost: Wrong fit', note: 'Recommended a specialized Web3 audit firm.', timestamp: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString() }
+    ],
+    notes: 'Good technical discussion. Re-engage for pure UI projects.',
+    createdAt: new Date(Date.now() - 25 * 24 * 60 * 60 * 1000).toISOString()
   }
 ];
 
@@ -276,13 +1061,20 @@ function loadLeadsFromStorage() {
   const saved = localStorage.getItem(STORAGE_KEY);
   if (saved) {
     try {
-      return JSON.parse(saved);
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed) && parsed.length >= 10) {
+        return parsed;
+      }
     } catch (e) {
       console.warn('Failed to parse saved leads, falling back to seed data.', e);
     }
   }
   localStorage.setItem(STORAGE_KEY, JSON.stringify(SEED_LEADS));
   return [...SEED_LEADS];
+}
+
+function saveLeadsToStorage() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state.leads));
 }
 
 function saveLeadsToStorage() {
@@ -1732,6 +2524,18 @@ function setupEventListeners() {
     document.querySelector('.composer-chip[data-type="message"]').click();
     document.getElementById('composerNoteInput').focus();
   });
+
+  // Reset Demo Data button
+  const btnResetDemo = document.getElementById('btnResetDemoData');
+  if (btnResetDemo) {
+    btnResetDemo.addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY);
+      state.leads = [...SEED_LEADS];
+      saveLeadsToStorage();
+      renderApp();
+      showToast('Pipeline reset to full 29 mock leads!', '🔄');
+    });
+  }
 }
 
 function switchView(viewName) {
