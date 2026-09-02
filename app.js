@@ -1111,6 +1111,29 @@ const SEED_TASKS = [
   }
 ];
 
+const STORAGE_KEY_DB_CONFIG = 'samyoj_db_config_v1';
+
+function loadDbConfig() {
+  const saved = localStorage.getItem(STORAGE_KEY_DB_CONFIG);
+  if (saved) {
+    try { return JSON.parse(saved); } catch (e) {}
+  }
+  return {
+    provider: 'local', // 'local' | 'supabase' | 'rest'
+    supabaseUrl: '',
+    supabaseKey: '',
+    restEndpointUrl: '',
+    restAuthToken: '',
+    lastSyncTime: null
+  };
+}
+
+function saveDbConfig(cfg) {
+  localStorage.setItem(STORAGE_KEY_DB_CONFIG, JSON.stringify(cfg));
+}
+
+let dbConfig = loadDbConfig();
+
 // ============================================================================
 // 2. APPLICATION STATE
 // ============================================================================
@@ -1151,6 +1174,7 @@ function loadLeadsFromStorage() {
 
 function saveLeadsToStorage() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state.leads));
+  triggerCloudSyncDebounced();
 }
 
 function loadStagesFromStorage() {
@@ -1172,6 +1196,7 @@ function loadStagesFromStorage() {
 function saveStagesToStorage() {
   localStorage.setItem(STORAGE_KEY_STAGES, JSON.stringify(state.stages));
   STAGES = state.stages;
+  triggerCloudSyncDebounced();
 }
 
 function loadTasksFromStorage() {
@@ -1192,6 +1217,7 @@ function loadTasksFromStorage() {
 
 function saveTasksToStorage() {
   localStorage.setItem(STORAGE_KEY_TASKS, JSON.stringify(state.tasks));
+  triggerCloudSyncDebounced();
 }
 
 // ============================================================================
@@ -1489,6 +1515,68 @@ function renderBoardView() {
 
   initDragAndDrop();
   updateBoardScrollControls();
+  renderMobileStageNav();
+}
+
+function renderMobileStageNav() {
+  const container = document.getElementById('mobileStageNav');
+  const boardCanvas = document.getElementById('boardCanvas');
+  if (!container || !boardCanvas) return;
+
+  container.innerHTML = '';
+  const activeLeads = getFilteredActiveLeads();
+
+  state.stages.forEach((stage, idx) => {
+    const count = activeLeads.filter(l => l.stage === stage).length;
+    const pill = document.createElement('button');
+    pill.type = 'button';
+    pill.className = `mobile-stage-pill ${idx === 0 ? 'active' : ''}`;
+    pill.setAttribute('data-stage', stage);
+    pill.innerHTML = `
+      <span>${escapeHtml(stage)}</span>
+      <span class="pill-badge">${count}</span>
+    `;
+
+    pill.addEventListener('click', () => {
+      container.querySelectorAll('.mobile-stage-pill').forEach(p => p.classList.remove('active'));
+      pill.classList.add('active');
+
+      const col = boardCanvas.querySelector(`.board-column[data-stage="${stage}"]`);
+      if (col) {
+        col.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
+    });
+
+    container.appendChild(pill);
+  });
+}
+
+function updateActiveMobileStagePill() {
+  const boardCanvas = document.getElementById('boardCanvas');
+  const container = document.getElementById('mobileStageNav');
+  if (!boardCanvas || !container || window.innerWidth > 768) return;
+
+  const cols = boardCanvas.querySelectorAll('.board-column');
+  const canvasCenter = boardCanvas.scrollLeft + boardCanvas.clientWidth / 2;
+
+  let closestStage = null;
+  let minDistance = Infinity;
+
+  cols.forEach(col => {
+    const colCenter = col.offsetLeft + col.offsetWidth / 2;
+    const dist = Math.abs(canvasCenter - colCenter);
+    if (dist < minDistance) {
+      minDistance = dist;
+      closestStage = col.getAttribute('data-stage');
+    }
+  });
+
+  if (closestStage) {
+    container.querySelectorAll('.mobile-stage-pill').forEach(pill => {
+      const match = pill.getAttribute('data-stage') === closestStage;
+      pill.classList.toggle('active', match);
+    });
+  }
 }
 
 function openAddStageModal() {
@@ -1581,7 +1669,10 @@ function setupBoardScrollControls() {
   }
 
   if (boardCanvas) {
-    boardCanvas.addEventListener('scroll', updateBoardScrollControls);
+    boardCanvas.addEventListener('scroll', () => {
+      updateBoardScrollControls();
+      updateActiveMobileStagePill();
+    });
   }
 }
 
@@ -3434,6 +3525,316 @@ function setupCardContextMenu() {
 }
 
 // ============================================================================
+// 13.1. CLOUD DATABASE & GIT SYNC ENGINE
+// ============================================================================
+const SUPABASE_SCHEMA_SQL = `-- SAMYOJ SALES BOARD - SUPABASE 1-TABLE WORKSPACE SYNC SCHEMA
+-- Run this once in your Supabase SQL Editor (https://supabase.com/dashboard/project/_/sql):
+
+create table if not exists samyoj_workspace (
+  id text primary key,
+  leads jsonb default '[]'::jsonb,
+  tasks jsonb default '[]'::jsonb,
+  stages jsonb default '[]'::jsonb,
+  updated_at timestamptz default now()
+);
+
+-- Enable Row Level Security (RLS)
+alter table samyoj_workspace enable row level security;
+
+-- Allow personal read/write access via public anon key
+create policy "Allow anon access" on samyoj_workspace
+  for all
+  using (true)
+  with check (true);
+`;
+
+let syncTimeout = null;
+
+function triggerCloudSyncDebounced() {
+  if (dbConfig.provider === 'local') {
+    updateDbUIStatus();
+    return;
+  }
+  clearTimeout(syncTimeout);
+  syncTimeout = setTimeout(() => {
+    syncDataWithCloud(false);
+  }, 1200);
+}
+
+async function syncDataWithCloud(manual = false) {
+  if (dbConfig.provider === 'local') {
+    if (manual) showToast('Working in Offline Local Storage Mode', '💾');
+    updateDbUIStatus();
+    return;
+  }
+
+  const dot = document.getElementById('topbarSyncDot');
+  if (dot) dot.style.background = '#F59E0B'; // Yellow syncing
+
+  try {
+    if (dbConfig.provider === 'supabase') {
+      await syncWithSupabase();
+    } else if (dbConfig.provider === 'rest') {
+      await syncWithRest();
+    }
+
+    dbConfig.lastSyncTime = new Date().toISOString();
+    saveDbConfig(dbConfig);
+    updateDbUIStatus();
+
+    if (manual) {
+      showToast('Synced successfully with Cloud Database! ⚡', '✓');
+    }
+  } catch (err) {
+    console.error('Cloud Sync failed:', err);
+    if (dot) dot.style.background = '#EF4444'; // Red error
+    if (manual) {
+      alert(`Cloud Database Sync Error: ${err.message || err}\nCheck your URL and API Key in Database Settings.`);
+    }
+  }
+}
+
+async function syncWithSupabase() {
+  const { supabaseUrl, supabaseKey } = dbConfig;
+  if (!supabaseUrl || !supabaseKey) throw new Error('Missing Supabase URL or Anon Key.');
+
+  const cleanUrl = supabaseUrl.replace(/\/$/, '');
+  const headers = {
+    'apikey': supabaseKey,
+    'Authorization': `Bearer ${supabaseKey}`,
+    'Content-Type': 'application/json',
+    'Prefer': 'resolution=merge-duplicates'
+  };
+
+  const payload = {
+    id: 'samyoj_workspace',
+    leads: state.leads,
+    tasks: state.tasks,
+    stages: state.stages,
+    updated_at: new Date().toISOString()
+  };
+
+  const res = await fetch(`${cleanUrl}/rest/v1/samyoj_workspace?on_conflict=id`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(payload)
+  });
+
+  if (!res.ok) {
+    const txt = await res.text();
+    throw new Error(`Supabase HTTP ${res.status}: ${txt}`);
+  }
+}
+
+async function syncWithRest() {
+  const { restEndpointUrl, restAuthToken } = dbConfig;
+  if (!restEndpointUrl) throw new Error('Missing REST Endpoint URL.');
+
+  const headers = {
+    'Content-Type': 'application/json'
+  };
+  if (restAuthToken) {
+    headers['Authorization'] = `Bearer ${restAuthToken}`;
+    headers['X-Master-Key'] = restAuthToken;
+  }
+
+  const payload = {
+    leads: state.leads,
+    tasks: state.tasks,
+    stages: state.stages,
+    updated_at: new Date().toISOString()
+  };
+
+  const res = await fetch(restEndpointUrl, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify(payload)
+  });
+
+  if (!res.ok) {
+    throw new Error(`REST HTTP ${res.status}`);
+  }
+}
+
+function updateDbUIStatus() {
+  const sidebarLabel = document.getElementById('sidebarDbStatusLabel');
+  const dot = document.getElementById('topbarSyncDot');
+  const bannerIcon = document.getElementById('dbStatusIcon');
+  const bannerTitle = document.getElementById('dbStatusTitle');
+  const bannerSubtitle = document.getElementById('dbStatusSubtitle');
+
+  if (dbConfig.provider === 'supabase') {
+    if (sidebarLabel) sidebarLabel.textContent = 'Database: Supabase ⚡';
+    if (dot) {
+      dot.className = 'sync-indicator-dot';
+      dot.style.background = '#10B981';
+      dot.title = `Connected to Supabase · Last sync: ${dbConfig.lastSyncTime ? formatRelativeTime(dbConfig.lastSyncTime) : 'just now'}`;
+    }
+    if (bannerIcon) bannerIcon.textContent = '⚡';
+    if (bannerTitle) bannerTitle.textContent = 'Supabase Cloud Connected';
+    if (bannerSubtitle) bannerSubtitle.textContent = `Syncing automatically. Last synced: ${dbConfig.lastSyncTime ? formatRelativeTime(dbConfig.lastSyncTime) : 'Never'}`;
+  } else if (dbConfig.provider === 'rest') {
+    if (sidebarLabel) sidebarLabel.textContent = 'Database: Custom REST';
+    if (dot) {
+      dot.className = 'sync-indicator-dot';
+      dot.style.background = '#10B981';
+      dot.title = 'Connected to REST Endpoint';
+    }
+    if (bannerIcon) bannerIcon.textContent = '🌐';
+    if (bannerTitle) bannerTitle.textContent = 'Custom REST Cloud Connected';
+    if (bannerSubtitle) bannerSubtitle.textContent = `Connected to ${dbConfig.restEndpointUrl || 'Endpoint'}`;
+  } else {
+    if (sidebarLabel) sidebarLabel.textContent = 'Database: Local';
+    if (dot) {
+      dot.className = 'sync-indicator-dot offline';
+      dot.style.background = '#94A3B8';
+      dot.title = 'Local Storage Mode (Offline-First)';
+    }
+    if (bannerIcon) bannerIcon.textContent = '💾';
+    if (bannerTitle) bannerTitle.textContent = 'Local Storage Mode (Offline-First)';
+    if (bannerSubtitle) bannerSubtitle.textContent = 'Data is saved in browser cache. Connect Supabase for free multi-device cloud sync.';
+  }
+}
+
+function setupDatabaseModal() {
+  const btnOpen = document.getElementById('btnOpenDatabaseModal');
+  const btnSync = document.getElementById('btnSyncCloud');
+  const form = document.getElementById('formDatabaseSettings');
+  const btnTest = document.getElementById('btnTestDbConnection');
+  const btnCopySQL = document.getElementById('btnCopySupabaseSQL');
+
+  const panelSupabase = document.getElementById('panelSupabaseConfig');
+  const panelRest = document.getElementById('panelRestConfig');
+
+  function refreshProviderPanels(provider) {
+    if (panelSupabase) panelSupabase.style.display = provider === 'supabase' ? 'block' : 'none';
+    if (panelRest) panelRest.style.display = provider === 'rest' ? 'block' : 'none';
+
+    document.querySelectorAll('.provider-radio-card').forEach(card => {
+      const input = card.querySelector('input[type="radio"]');
+      card.classList.toggle('active', input && input.value === provider);
+    });
+  }
+
+  document.querySelectorAll('input[name="dbProvider"]').forEach(radio => {
+    radio.addEventListener('change', (e) => {
+      refreshProviderPanels(e.target.value);
+    });
+  });
+
+  const openDbModal = () => {
+    const radio = document.querySelector(`input[name="dbProvider"][value="${dbConfig.provider}"]`);
+    if (radio) radio.checked = true;
+    refreshProviderPanels(dbConfig.provider);
+
+    const inputUrl = document.getElementById('supabaseUrl');
+    const inputKey = document.getElementById('supabaseKey');
+    const inputRest = document.getElementById('restEndpointUrl');
+    const inputRestToken = document.getElementById('restAuthToken');
+
+    if (inputUrl) inputUrl.value = dbConfig.supabaseUrl || '';
+    if (inputKey) inputKey.value = dbConfig.supabaseKey || '';
+    if (inputRest) inputRest.value = dbConfig.restEndpointUrl || '';
+    if (inputRestToken) inputRestToken.value = dbConfig.restAuthToken || '';
+
+    updateDbUIStatus();
+    openModal('modalDatabaseSettings');
+  };
+
+  if (btnOpen) btnOpen.addEventListener('click', openDbModal);
+  if (btnSync) btnSync.addEventListener('click', () => {
+    if (dbConfig.provider === 'local') {
+      openDbModal();
+    } else {
+      syncDataWithCloud(true);
+    }
+  });
+
+  if (btnTest) {
+    btnTest.addEventListener('click', () => {
+      syncDataWithCloud(true);
+    });
+  }
+
+  if (btnCopySQL) {
+    btnCopySQL.addEventListener('click', () => {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(SUPABASE_SCHEMA_SQL).then(() => {
+          showToast('Supabase SQL Schema copied! 📋');
+        }).catch(() => {
+          prompt('Copy Supabase SQL Script:', SUPABASE_SCHEMA_SQL);
+        });
+      } else {
+        prompt('Copy Supabase SQL Script:', SUPABASE_SCHEMA_SQL);
+      }
+    });
+  }
+
+  if (form) {
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const selectedProvider = document.querySelector('input[name="dbProvider"]:checked')?.value || 'local';
+      const supabaseUrl = (document.getElementById('supabaseUrl')?.value || '').trim();
+      const supabaseKey = (document.getElementById('supabaseKey')?.value || '').trim();
+      const restEndpointUrl = (document.getElementById('restEndpointUrl')?.value || '').trim();
+      const restAuthToken = (document.getElementById('restAuthToken')?.value || '').trim();
+
+      dbConfig.provider = selectedProvider;
+      dbConfig.supabaseUrl = supabaseUrl;
+      dbConfig.supabaseKey = supabaseKey;
+      dbConfig.restEndpointUrl = restEndpointUrl;
+      dbConfig.restAuthToken = restAuthToken;
+
+      saveDbConfig(dbConfig);
+      closeModal('modalDatabaseSettings');
+      updateDbUIStatus();
+
+      if (selectedProvider !== 'local') {
+        syncDataWithCloud(true);
+      } else {
+        showToast('Using local offline storage');
+      }
+    });
+  }
+
+  updateDbUIStatus();
+}
+
+function setupMobileInteractions() {
+  const btnToggleSidebar = document.getElementById('btnToggleSidebar');
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('sidebarMobileOverlay');
+
+  if (btnToggleSidebar && sidebar) {
+    btnToggleSidebar.addEventListener('click', () => {
+      if (window.innerWidth <= 768) {
+        sidebar.classList.toggle('open');
+        overlay?.classList.toggle('active');
+      } else {
+        sidebar.classList.toggle('collapsed');
+      }
+    });
+  }
+
+  if (overlay) {
+    overlay.addEventListener('click', () => {
+      sidebar?.classList.remove('open');
+      overlay.classList.remove('active');
+    });
+  }
+
+  // Close sidebar on mobile when navigating
+  document.querySelectorAll('.sidebar .nav-item').forEach(item => {
+    item.addEventListener('click', () => {
+      if (window.innerWidth <= 768) {
+        sidebar?.classList.remove('open');
+        overlay?.classList.remove('active');
+      }
+    });
+  });
+}
+
+// ============================================================================
 // 14. BOOTSTRAP APPLICATION
 // ============================================================================
 document.addEventListener('DOMContentLoaded', () => {
@@ -3446,6 +3847,8 @@ document.addEventListener('DOMContentLoaded', () => {
   setupModals();
   setupBoardScrollControls();
   setupTasksListeners();
+  setupDatabaseModal();
+  setupMobileInteractions();
   setupEventListeners();
   renderApp();
 });

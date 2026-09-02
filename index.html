@@ -81,12 +81,19 @@
             <span class="user-role">Founder Workspace</span>
           </div>
         </div>
+        <button class="btn btn-sm btn-ghost btn-block text-xs mb-1" id="btnOpenDatabaseModal" title="Cloud Database & Git Sync Settings">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+          <span id="sidebarDbStatusLabel">Database: Local</span>
+        </button>
         <button class="btn btn-sm btn-ghost btn-block text-xs" id="btnResetDemoData" title="Reset all leads to fresh rich mock data">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M3 21v-5h5"/></svg>
           <span>Reset Sample Data</span>
         </button>
       </div>
     </aside>
+
+    <!-- Mobile Sidebar Backdrop Overlay -->
+    <div class="sidebar-mobile-overlay" id="sidebarMobileOverlay"></div>
 
     <!-- Main Workspace Container -->
     <main class="main-content">
@@ -126,6 +133,12 @@
               <span>Table</span>
             </button>
           </div>
+
+          <!-- Cloud Sync Quick Button -->
+          <button class="btn-icon" id="btnSyncCloud" title="Cloud Database Status / Sync Now">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+            <span class="sync-indicator-dot" id="topbarSyncDot"></span>
+          </button>
 
           <!-- Primary Add Lead Button -->
           <button class="btn btn-primary" id="btnQuickAddTop">
@@ -184,6 +197,8 @@
 
       <!-- VIEW 1: KANBAN BOARD (Main Execution Screen) -->
       <div class="view-panel active" id="viewBoard">
+        <!-- Mobile Stage Quick-Jump Bar (Visible on mobile/tablet) -->
+        <div class="mobile-stage-nav" id="mobileStageNav"></div>
         <div class="board-canvas" id="boardCanvas">
           
           <!-- Column 1: NEW -->
@@ -919,6 +934,99 @@
           <div class="modal-footer">
             <button type="button" class="btn btn-ghost btn-close-modal" data-modal="modalReengage">Cancel</button>
             <button type="submit" class="btn btn-primary">Re-activate Deal ↺</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL 6: Cloud Database & Git Sync Settings -->
+    <div class="modal-backdrop" id="modalDatabaseSettings">
+      <div class="modal-dialog modal-dialog-lg">
+        <div class="modal-header">
+          <div>
+            <h3>Cloud Database & Git Sync</h3>
+            <p class="text-muted text-xs">Keep your personal sales workspace 100% in sync across devices for free.</p>
+          </div>
+          <button class="btn-icon btn-sm btn-close-modal" data-modal="modalDatabaseSettings">&times;</button>
+        </div>
+        <form id="formDatabaseSettings">
+          <div class="modal-body">
+            
+            <!-- Connection Status Banner -->
+            <div class="db-status-banner mb-3" id="dbStatusBanner">
+              <div class="db-status-icon" id="dbStatusIcon">⚪</div>
+              <div class="db-status-details">
+                <strong id="dbStatusTitle">Local Storage Mode (Offline-First)</strong>
+                <span class="text-xs text-muted" id="dbStatusSubtitle">Data is saved securely in your local browser cache. Connect Supabase for free cross-device sync.</span>
+              </div>
+              <button type="button" class="btn btn-sm btn-secondary" id="btnTestDbConnection">Test & Sync Now</button>
+            </div>
+
+            <!-- Provider Selection -->
+            <div class="form-group mb-3">
+              <label class="form-label">Database Provider</label>
+              <div class="db-provider-options">
+                <label class="provider-radio-card active" id="labelProviderLocal">
+                  <input type="radio" name="dbProvider" value="local" checked>
+                  <div class="provider-card-content">
+                    <span class="provider-name">Local Storage</span>
+                    <span class="provider-desc">Zero setup, private & instant. Offline-first.</span>
+                  </div>
+                </label>
+                <label class="provider-radio-card" id="labelProviderSupabase">
+                  <input type="radio" name="dbProvider" value="supabase">
+                  <div class="provider-card-content">
+                    <span class="provider-name">Supabase (Free PostgreSQL) ⚡</span>
+                    <span class="provider-desc">500MB free cloud DB. Auto REST API sync.</span>
+                  </div>
+                </label>
+                <label class="provider-radio-card" id="labelProviderRest">
+                  <input type="radio" name="dbProvider" value="rest">
+                  <div class="provider-card-content">
+                    <span class="provider-name">Custom REST / JSONBin</span>
+                    <span class="provider-desc">Connect any cloud JSON endpoint.</span>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <!-- Supabase Config Panel -->
+            <div id="panelSupabaseConfig" style="display: none;">
+              <div class="form-group mb-3">
+                <label class="form-label" for="supabaseUrl">Supabase Project URL</label>
+                <input type="url" class="input" id="supabaseUrl" placeholder="https://your-project-id.supabase.co">
+                <span class="form-hint text-xs text-muted">Found under Supabase Dashboard → Settings → API.</span>
+              </div>
+              <div class="form-group mb-3">
+                <label class="form-label" for="supabaseKey">Supabase Anon Public Key</label>
+                <input type="password" class="input" id="supabaseKey" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...">
+                <span class="form-hint text-xs text-muted">Client-safe anon key with Row Level Security.</span>
+              </div>
+              <div class="sql-guide-box p-3 mb-2">
+                <div class="sql-header-row mb-1">
+                  <strong class="text-xs">Quick Supabase SQL Setup Script</strong>
+                  <button type="button" class="btn btn-xs btn-secondary" id="btnCopySupabaseSQL">Copy SQL 📋</button>
+                </div>
+                <p class="text-xs text-muted mb-0">Run this once in Supabase's SQL Editor to create <code>leads</code>, <code>tasks</code>, and <code>stages</code> tables.</p>
+              </div>
+            </div>
+
+            <!-- REST Config Panel -->
+            <div id="panelRestConfig" style="display: none;">
+              <div class="form-group mb-3">
+                <label class="form-label" for="restEndpointUrl">REST Endpoint URL</label>
+                <input type="url" class="input" id="restEndpointUrl" placeholder="https://api.jsonbin.io/v3/b/...">
+              </div>
+              <div class="form-group mb-3">
+                <label class="form-label" for="restAuthToken">Auth Token / API Key (Optional)</label>
+                <input type="password" class="input" id="restAuthToken" placeholder="Bearer token or API Key">
+              </div>
+            </div>
+
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-ghost btn-close-modal" data-modal="modalDatabaseSettings">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Database Settings</button>
           </div>
         </form>
       </div>
