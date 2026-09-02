@@ -148,28 +148,26 @@
         </div>
       </header>
 
-      <!-- Filter Toolbar / Saved Views -->
+      <!-- Filter Toolbar / Saved Views (Streamlined & Wrapped) -->
       <section class="toolbar">
         <div class="saved-views-group" id="savedViewsGroup">
-          <button class="pill-btn active" data-filter="all">All Active</button>
+          <button class="pill-btn active" data-filter="all">All Deals</button>
           <button class="pill-btn" data-filter="needs-attention">
             <span class="indicator-dot dot-warning"></span>
             Needs Attention
             <span class="chip-count" id="attentionCount">0</span>
           </button>
-          <button class="pill-btn" data-filter="waiting-client">
-            Waiting for Client
-            <span class="chip-count" id="waitingCount">0</span>
-          </button>
           <button class="pill-btn" data-filter="hot-leads">
             🔥 Hot Deals
             <span class="chip-count" id="hotCount">0</span>
           </button>
-          <button class="pill-btn" data-filter="overdue">
-            <span class="indicator-dot dot-danger"></span>
-            Overdue
-            <span class="chip-count" id="overdueCount">0</span>
-          </button>
+          <div class="toolbar-more-wrap">
+            <select class="select select-xs toolbar-filter-select" id="extraFilterSelect" title="More Deal Filters">
+              <option value="">More Filters ▾</option>
+              <option value="waiting-client">Waiting for Client</option>
+              <option value="overdue">Overdue Actions</option>
+            </select>
+          </div>
         </div>
 
         <div class="toolbar-extras">
@@ -178,11 +176,10 @@
             <button type="button" class="btn-scroll-arrow" id="btnScrollBoardRight" title="Scroll Board Right">›</button>
             <button type="button" class="btn btn-sm btn-secondary" id="btnAddStageBtn" title="Add a custom stage column">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-              <span>Add Stage</span>
+              <span>+ Add Stage</span>
             </button>
           </div>
-          <span class="text-muted text-xs" id="activeFilterSummary">Showing all active leads</span>
-          <button class="btn-ghost btn-sm" id="btnResetFilters" style="display: none;">Clear Filter</button>
+          <button class="btn-ghost btn-sm" id="btnResetFilters" style="display: none;">Clear Filter ✕</button>
         </div>
       </section>
 
@@ -366,50 +363,107 @@
         </div>
       </div>
 
-      <!-- VIEW 6: DEDICATED OPERATOR TASKS MANAGER -->
+      <!-- VIEW 6: DEDICATED OPERATOR TASK BOARD (KANBAN) -->
       <div class="view-panel" id="viewTasks">
-        <div class="tasks-page-container">
-          <!-- Tasks Header & Quick Add -->
-          <div class="tasks-header-card">
-            <div class="tasks-title-row">
-              <div>
-                <h2>Sales & Client Tasks</h2>
-                <p class="text-muted text-sm">Actionable sales execution tasks linked directly to active leads or general outreach.</p>
+        <div class="task-board-wrapper">
+          
+          <!-- Task Board Header Card -->
+          <div class="task-board-header-card">
+            <div class="task-board-title-row">
+              <div class="task-header-left">
+                <div class="d-flex align-items-center gap-2">
+                  <h2 style="margin: 0; font-size: 18px; font-weight: 700;">Task Board</h2>
+                  <span class="task-stats-badge" id="tasksOpenCount">0 open tasks</span>
+                </div>
+                <p class="text-muted text-xs mb-0">Kanban workflow for coding tasks, client calls, outreach follow-ups & to-dos.</p>
               </div>
-              <div class="task-stats-badge">
-                <span id="tasksOpenCount">0</span> open tasks
+
+              <!-- Quick Task Filter Pills -->
+              <div class="task-category-filter-pills" id="taskCategoryFilterPills">
+                <button type="button" class="task-filter-pill active" data-task-filter="all">All (<span id="countTaskAll">0</span>)</button>
+                <button type="button" class="task-filter-pill" data-task-filter="coding">💻 Coding</button>
+                <button type="button" class="task-filter-pill" data-task-filter="call">📞 Client Talk</button>
+                <button type="button" class="task-filter-pill" data-task-filter="sales">🎯 Sales</button>
+                <button type="button" class="task-filter-pill" data-task-filter="general">📝 To-Do</button>
+                <button type="button" class="task-filter-pill" data-task-filter="high">🔴 High (<span id="countTaskHigh">0</span>)</button>
+                <button type="button" class="task-filter-pill" data-task-filter="today">📅 Today (<span id="countTaskToday">0</span>)</button>
               </div>
             </div>
 
-            <!-- Quick Add Task Bar -->
+            <!-- Compact Quick Add Task Form -->
             <form class="task-quick-add-bar" id="formQuickAddTask">
-              <input type="text" class="input task-title-input" id="newTaskTitle" placeholder="e.g. Prepare tailored Figma audit, Call Neha regarding SLA..." required>
-              <select class="select task-lead-select" id="newTaskLeadSelect">
-                <option value="">Link to Lead (Optional)...</option>
+              <input type="text" class="input task-title-input" id="newTaskTitle" placeholder="Task name (e.g. Fix Stripe webhook, Call Vikram regarding SLA...)" required>
+              <select class="select task-cat-select" id="newTaskCategory" title="Task Category">
+                <option value="coding">💻 Coding / Dev</option>
+                <option value="call">📞 Client Call / Talk</option>
+                <option value="sales" selected>🎯 Sales Follow-up</option>
+                <option value="general">📝 General To-Do</option>
               </select>
-              <input type="date" class="input task-due-input" id="newTaskDueDate">
-              <select class="select task-priority-select" id="newTaskPriority">
+              <select class="select task-status-select" id="newTaskStatus" title="Initial Column">
+                <option value="TODO" selected>To Do</option>
+                <option value="IN_PROGRESS">In Progress</option>
+                <option value="DONE">Done</option>
+              </select>
+              <select class="select task-priority-select" id="newTaskPriority" title="Priority">
                 <option value="high">High 🔴</option>
-                <option value="medium" selected>Medium 🟡</option>
+                <option value="medium" selected>Med 🟡</option>
                 <option value="low">Low 🟢</option>
               </select>
+              <select class="select task-lead-select" id="newTaskLeadSelect" title="Optional Lead Link">
+                <option value="">Link to Lead (Optional)...</option>
+              </select>
+              <input type="date" class="input task-due-input" id="newTaskDueDate" title="Due Date">
               <button type="submit" class="btn btn-primary task-add-btn">+ Add Task</button>
             </form>
+          </div>
 
-            <!-- Task Filter Tabs -->
-            <div class="task-filter-tabs">
-              <button type="button" class="task-filter-pill active" data-task-filter="all">All Tasks (<span id="countTaskAll">0</span>)</button>
-              <button type="button" class="task-filter-pill" data-task-filter="today">Today (<span id="countTaskToday">0</span>)</button>
-              <button type="button" class="task-filter-pill" data-task-filter="high">High Priority (<span id="countTaskHigh">0</span>)</button>
-              <button type="button" class="task-filter-pill" data-task-filter="leads">Lead Linked (<span id="countTaskLeads">0</span>)</button>
-              <button type="button" class="task-filter-pill" data-task-filter="completed">Completed (<span id="countTaskDone">0</span>)</button>
+          <!-- Task Kanban Columns Canvas -->
+          <div class="task-board-canvas" id="taskBoardCanvas">
+            
+            <!-- Column 1: TO DO -->
+            <div class="task-board-column" data-task-status="TODO">
+              <div class="task-col-header col-header-todo">
+                <div class="task-col-title-wrap">
+                  <span class="task-status-pill pill-todo">TO DO</span>
+                  <span class="task-col-count" id="count-task-TODO">0</span>
+                </div>
+                <button type="button" class="btn-icon btn-xs btn-quick-add-task-col" data-status="TODO" title="Add to To Do">+</button>
+              </div>
+              <div class="task-cards-list" data-task-status="TODO" id="list-task-TODO">
+                <!-- Populated dynamically -->
+              </div>
             </div>
+
+            <!-- Column 2: IN PROGRESS -->
+            <div class="task-board-column" data-task-status="IN_PROGRESS">
+              <div class="task-col-header col-header-progress">
+                <div class="task-col-title-wrap">
+                  <span class="task-status-pill pill-progress">IN PROGRESS</span>
+                  <span class="task-col-count" id="count-task-IN_PROGRESS">0</span>
+                </div>
+                <button type="button" class="btn-icon btn-xs btn-quick-add-task-col" data-status="IN_PROGRESS" title="Add to In Progress">+</button>
+              </div>
+              <div class="task-cards-list" data-task-status="IN_PROGRESS" id="list-task-IN_PROGRESS">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+
+            <!-- Column 3: DONE / COMPLETED -->
+            <div class="task-board-column" data-task-status="DONE">
+              <div class="task-col-header col-header-done">
+                <div class="task-col-title-wrap">
+                  <span class="task-status-pill pill-done">DONE</span>
+                  <span class="task-col-count" id="count-task-DONE">0</span>
+                </div>
+                <button type="button" class="btn-icon btn-xs btn-quick-add-task-col" data-status="DONE" title="Add to Done">+</button>
+              </div>
+              <div class="task-cards-list" data-task-status="DONE" id="list-task-DONE">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+
           </div>
 
-          <!-- Task Items List -->
-          <div class="tasks-list-container" id="tasksListContainer">
-            <!-- populated dynamically -->
-          </div>
         </div>
       </div>
 

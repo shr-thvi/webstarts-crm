@@ -1048,17 +1048,21 @@ const STORAGE_KEY_TASKS = 'samyoj_tasks_v2';
 const SEED_TASKS = [
   {
     id: 'task-1',
-    title: 'Prepare tailored Figma audit of mobile checkout flow',
+    title: 'Fix Stripe webhook signature verification on checkout API',
+    category: 'coding',
+    status: 'IN_PROGRESS',
     leadId: 'lead-109', // Rohit Sharma (Shopino)
-    dueDate: getRelativeDateOffset(1),
+    dueDate: getRelativeDateOffset(0),
     priority: 'high',
     completed: false,
     createdAt: new Date().toISOString()
   },
   {
     id: 'task-2',
-    title: 'Draft SLA warranty clause for warehouse fleet contract',
-    leadId: 'lead-122', // Rajesh Singhania (Singhania Logistics)
+    title: 'Client call with Vikram (CTO LogiSmart) regarding SLA warranty',
+    category: 'call',
+    status: 'TODO',
+    leadId: 'lead-110', // Gaurav Khanna (LogiSmart)
     dueDate: getRelativeDateOffset(0),
     priority: 'high',
     completed: false,
@@ -1066,25 +1070,31 @@ const SEED_TASKS = [
   },
   {
     id: 'task-3',
-    title: 'Send demo video link and propose 20-min call',
-    leadId: 'lead-110', // Gaurav Khanna (LogiSmart)
-    dueDate: getRelativeDateOffset(0),
-    priority: 'medium',
-    completed: false,
-    createdAt: new Date().toISOString()
-  },
-  {
-    id: 'task-4',
-    title: 'Review legal MSA master agreement clauses',
-    leadId: 'lead-123', // Devika Pillai (CoreSaaS)
-    dueDate: getRelativeDateOffset(0),
+    title: 'Prepare tailored Figma audit of mobile checkout flow',
+    category: 'sales',
+    status: 'TODO',
+    leadId: 'lead-109', // Rohit Sharma
+    dueDate: getRelativeDateOffset(1),
     priority: 'high',
     completed: false,
     createdAt: new Date().toISOString()
   },
   {
+    id: 'task-4',
+    title: 'Draft SLA warranty clause for warehouse fleet contract',
+    category: 'sales',
+    status: 'IN_PROGRESS',
+    leadId: 'lead-122', // Rajesh Singhania
+    dueDate: getRelativeDateOffset(1),
+    priority: 'medium',
+    completed: false,
+    createdAt: new Date().toISOString()
+  },
+  {
     id: 'task-5',
-    title: 'Update agency sales deck with 2026 enterprise case studies',
+    title: 'Optimize PostgreSQL query index on lead activity logs',
+    category: 'coding',
+    status: 'TODO',
     leadId: '',
     dueDate: getRelativeDateOffset(2),
     priority: 'medium',
@@ -1093,18 +1103,33 @@ const SEED_TASKS = [
   },
   {
     id: 'task-6',
-    title: 'Send High-Fidelity Figma design file for Phase 1',
-    leadId: 'lead-126', // Alok Gupta (PrimeFin Loans)
-    dueDate: getRelativeDateOffset(4),
+    title: 'Review legal MSA master agreement clauses with Devika',
+    category: 'call',
+    status: 'DONE',
+    leadId: 'lead-123', // Devika Pillai
+    dueDate: getRelativeDateOffset(-1),
+    priority: 'high',
+    completed: true,
+    createdAt: new Date().toISOString()
+  },
+  {
+    id: 'task-7',
+    title: 'Update agency sales deck with 2026 enterprise case studies',
+    category: 'general',
+    status: 'TODO',
+    leadId: '',
+    dueDate: getRelativeDateOffset(3),
     priority: 'low',
     completed: false,
     createdAt: new Date().toISOString()
   },
   {
-    id: 'task-7',
-    title: 'Draft Q4 re-engagement follow-up list for cold accounts',
+    id: 'task-8',
+    title: 'Configure custom domain & SSL on Vercel deployment',
+    category: 'coding',
+    status: 'DONE',
     leadId: '',
-    dueDate: getRelativeDateOffset(3),
+    dueDate: getRelativeDateOffset(-2),
     priority: 'low',
     completed: true,
     createdAt: new Date().toISOString()
@@ -1204,8 +1229,13 @@ function loadTasksFromStorage() {
   if (saved) {
     try {
       const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed)) {
-        return parsed;
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed.map(t => ({
+          ...t,
+          category: t.category || (t.title.toLowerCase().includes('call') || t.title.toLowerCase().includes('walkthrough') ? 'call' : (t.title.toLowerCase().includes('figma') || t.title.toLowerCase().includes('contract') || t.title.toLowerCase().includes('sales') ? 'sales' : (t.title.toLowerCase().includes('webhook') || t.title.toLowerCase().includes('postgres') || t.title.toLowerCase().includes('domain') ? 'coding' : 'general'))),
+          status: t.status || (t.completed ? 'DONE' : 'TODO'),
+          completed: Boolean(t.completed || t.status === 'DONE')
+        }));
       }
     } catch (e) {
       console.warn('Failed to parse saved tasks, using defaults.', e);
@@ -1917,10 +1947,9 @@ function initDragAndDrop() {
     sortableInstances = [];
 
     document.querySelectorAll('.cards-list').forEach(col => {
-      const stage = col.getAttribute('data-stage');
       const sortable = new Sortable(col, {
         group: 'samyoj-kanban',
-        animation: 180,
+        animation: 150,
         ghostClass: 'sortable-ghost',
         chosenClass: 'sortable-chosen',
         dragClass: 'sortable-drag',
@@ -1929,13 +1958,18 @@ function initDragAndDrop() {
         delay: 0,
         filter: '.card-kebab-btn',
         preventOnFilter: false,
+        onStart: function () {
+          document.body.classList.add('is-dragging-card');
+        },
         onEnd: function (evt) {
+          document.body.classList.remove('is-dragging-card');
           const itemEl = evt.item;
           const leadId = itemEl.getAttribute('data-id');
           const targetStage = evt.to.getAttribute('data-stage');
+          const fromStage = evt.from.getAttribute('data-stage');
 
-          if (leadId && targetStage) {
-            moveLeadToStage(leadId, targetStage);
+          if (leadId && targetStage && targetStage !== fromStage) {
+            moveLeadOptimistic(leadId, targetStage, fromStage, itemEl);
           }
         }
       });
@@ -1949,7 +1983,7 @@ function initDragAndDrop() {
     col.addEventListener('dragover', (e) => {
       e.preventDefault();
       e.dataTransfer.dropEffect = 'move';
-      col.classList.add('drag-over');
+      col.classList.add('sortable-drag-over');
 
       let placeholder = col.querySelector('.drag-placeholder');
       if (!placeholder) {
@@ -1967,14 +2001,14 @@ function initDragAndDrop() {
 
     col.addEventListener('dragleave', (e) => {
       if (e.currentTarget.contains(e.relatedTarget)) return;
-      col.classList.remove('drag-over');
+      col.classList.remove('sortable-drag-over');
       const placeholder = col.querySelector('.drag-placeholder');
       if (placeholder) placeholder.remove();
     });
 
     col.addEventListener('drop', (e) => {
       e.preventDefault();
-      col.classList.remove('drag-over');
+      col.classList.remove('sortable-drag-over');
       const placeholder = col.querySelector('.drag-placeholder');
       if (placeholder) placeholder.remove();
 
@@ -1985,6 +2019,63 @@ function initDragAndDrop() {
         moveLeadToStage(leadId, targetStage);
       }
     });
+  });
+}
+
+function moveLeadOptimistic(leadId, targetStage, fromStage, itemEl) {
+  const lead = state.leads.find(l => l.id === leadId);
+  if (!lead) return;
+
+  const previousStage = lead.stage;
+  lead.stage = targetStage;
+
+  // Auto-log transition in timeline
+  const timelineItem = {
+    id: 't-' + Date.now(),
+    type: 'stage',
+    title: `Moved from ${previousStage} to ${targetStage}`,
+    note: `Pipeline updated directly on sales board.`,
+    timestamp: new Date().toISOString()
+  };
+  lead.timeline.unshift(timelineItem);
+  lead.lastActivity = {
+    type: 'stage',
+    text: `Stage moved to ${targetStage}`,
+    timestamp: new Date().toISOString()
+  };
+
+  saveLeadsToStorage();
+
+  // Instant visual feedback: pulse green highlight on dropped card
+  if (itemEl) {
+    itemEl.classList.remove('card-just-moved');
+    void itemEl.offsetWidth; // trigger reflow
+    itemEl.classList.add('card-just-moved');
+    setTimeout(() => {
+      itemEl.classList.remove('card-just-moved');
+    }, 800);
+  }
+
+  // Update counts without tearing down DOM
+  updateColumnCounters();
+  updateMetricsAndBadges();
+  renderMobileStageNav();
+
+  showToast(`${lead.name} moved to ${targetStage} ⚡`, '✓');
+
+  if (state.selectedLeadId === leadId) {
+    updateDrawerUI(lead);
+  }
+}
+
+function updateColumnCounters() {
+  const activeLeads = getFilteredActiveLeads();
+  state.stages.forEach(stage => {
+    const countEl = document.getElementById(`count-${stage}`);
+    if (countEl) {
+      const count = activeLeads.filter(l => l.stage === stage).length;
+      countEl.textContent = count;
+    }
   });
 }
 
@@ -2066,13 +2157,32 @@ function moveLeadToStage(leadId, targetStage) {
   };
 
   saveLeadsToStorage();
-  renderApp();
+
+  // If on board view, move the DOM card element into target column
+  if (state.currentView === 'board') {
+    const cardEl = document.querySelector(`.lead-card[data-id="${leadId}"]`);
+    const targetCardsList = document.querySelector(`.cards-list[data-stage="${targetStage}"]`);
+    if (cardEl && targetCardsList) {
+      targetCardsList.prepend(cardEl);
+      cardEl.classList.remove('card-just-moved');
+      void cardEl.offsetWidth;
+      cardEl.classList.add('card-just-moved');
+      setTimeout(() => cardEl.classList.remove('card-just-moved'), 800);
+      updateColumnCounters();
+      updateMetricsAndBadges();
+      renderMobileStageNav();
+    } else {
+      renderApp();
+    }
+  } else {
+    renderApp();
+  }
 
   if (state.selectedLeadId === leadId) {
     updateDrawerUI(lead);
   }
 
-  showToast(`${lead.name} moved to ${targetStage}`);
+  showToast(`${lead.name} moved to ${targetStage} ⚡`, '✓');
 }
 
 // ============================================================================
@@ -2207,38 +2317,31 @@ function renderFollowupsView() {
 }
 
 // ============================================================================
-// 8.1. DEDICATED TASKS MANAGER
+// 8.1. DEDICATED TASK BOARD (KANBAN ENGINE)
 // ============================================================================
-function renderTasksView() {
-  const container = document.getElementById('tasksListContainer');
-  if (!container) return;
+let taskSortableInstances = [];
 
+function renderTasksView() {
   const allTasks = state.tasks || [];
-  const openTasks = allTasks.filter(t => !t.completed);
-  
+  const openTasks = allTasks.filter(t => t.status !== 'DONE' && !t.completed);
+
   // Update counts
   const badge = document.getElementById('tasksNavBadge');
   if (badge) badge.textContent = openTasks.length;
   const countOpenEl = document.getElementById('tasksOpenCount');
-  if (countOpenEl) countOpenEl.textContent = openTasks.length;
+  if (countOpenEl) countOpenEl.textContent = `${openTasks.length} open tasks`;
 
   const countAll = allTasks.length;
-  const countToday = allTasks.filter(t => !t.completed && t.dueDate === getRelativeDateOffset(0)).length;
-  const countHigh = allTasks.filter(t => !t.completed && t.priority === 'high').length;
-  const countLeads = allTasks.filter(t => !t.completed && Boolean(t.leadId)).length;
-  const countDone = allTasks.filter(t => t.completed).length;
+  const countToday = allTasks.filter(t => (t.status !== 'DONE' && !t.completed) && t.dueDate === getRelativeDateOffset(0)).length;
+  const countHigh = allTasks.filter(t => (t.status !== 'DONE' && !t.completed) && t.priority === 'high').length;
 
   const elAll = document.getElementById('countTaskAll');
   const elToday = document.getElementById('countTaskToday');
   const elHigh = document.getElementById('countTaskHigh');
-  const elLeads = document.getElementById('countTaskLeads');
-  const elDone = document.getElementById('countTaskDone');
 
   if (elAll) elAll.textContent = countAll;
   if (elToday) elToday.textContent = countToday;
   if (elHigh) elHigh.textContent = countHigh;
-  if (elLeads) elLeads.textContent = countLeads;
-  if (elDone) elDone.textContent = countDone;
 
   // Populate lead options in quick-add
   const leadSelect = document.getElementById('newTaskLeadSelect');
@@ -2258,69 +2361,200 @@ function renderTasksView() {
   // Filter tasks
   const filter = state.taskFilter || 'all';
   const filtered = allTasks.filter(t => {
-    if (filter === 'today') return !t.completed && t.dueDate === getRelativeDateOffset(0);
-    if (filter === 'high') return !t.completed && t.priority === 'high';
-    if (filter === 'leads') return !t.completed && Boolean(t.leadId);
-    if (filter === 'completed') return t.completed;
+    if (filter === 'coding') return t.category === 'coding';
+    if (filter === 'call') return t.category === 'call';
+    if (filter === 'sales') return t.category === 'sales';
+    if (filter === 'general') return t.category === 'general';
+    if (filter === 'high') return t.priority === 'high';
+    if (filter === 'today') return t.dueDate === getRelativeDateOffset(0);
     return true; // 'all'
   });
 
-  container.innerHTML = '';
-  if (filtered.length === 0) {
-    container.innerHTML = `
-      <div style="text-align: center; padding: 40px; color: #94A3B8; font-size: 13px; background: #FFF; border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
-        No tasks found in this view. Use the quick add bar above to schedule sales execution tasks!
+  const listTodo = document.getElementById('list-task-TODO');
+  const listProgress = document.getElementById('list-task-IN_PROGRESS');
+  const listDone = document.getElementById('list-task-DONE');
+
+  if (!listTodo || !listProgress || !listDone) return;
+
+  listTodo.innerHTML = '';
+  listProgress.innerHTML = '';
+  listDone.innerHTML = '';
+
+  const todoTasks = filtered.filter(t => t.status === 'TODO' || (!t.status && !t.completed));
+  const progressTasks = filtered.filter(t => t.status === 'IN_PROGRESS');
+  const doneTasks = filtered.filter(t => t.status === 'DONE' || t.completed);
+
+  const countTodoEl = document.getElementById('count-task-TODO');
+  const countProgEl = document.getElementById('count-task-IN_PROGRESS');
+  const countDoneEl = document.getElementById('count-task-DONE');
+
+  if (countTodoEl) countTodoEl.textContent = todoTasks.length;
+  if (countProgEl) countProgEl.textContent = progressTasks.length;
+  if (countDoneEl) countDoneEl.textContent = doneTasks.length;
+
+  todoTasks.forEach(task => listTodo.appendChild(createKanbanTaskCard(task)));
+  progressTasks.forEach(task => listProgress.appendChild(createKanbanTaskCard(task)));
+  doneTasks.forEach(task => listDone.appendChild(createKanbanTaskCard(task)));
+
+  initTaskDragAndDrop();
+}
+
+function createKanbanTaskCard(task) {
+  const card = document.createElement('div');
+  const isDone = task.status === 'DONE' || task.completed;
+  card.className = `kanban-task-card ${isDone ? 'task-completed' : ''}`;
+  card.setAttribute('data-task-id', task.id);
+
+  const lead = task.leadId ? state.leads.find(l => l.id === task.leadId) : null;
+  const due = getDueDateStatus(task.dueDate);
+
+  let catBadge = '';
+  if (task.category === 'coding') catBadge = `<span class="task-cat-badge cat-coding">💻 Coding</span>`;
+  else if (task.category === 'call') catBadge = `<span class="task-cat-badge cat-call">📞 Client Talk</span>`;
+  else if (task.category === 'sales') catBadge = `<span class="task-cat-badge cat-sales">🎯 Sales</span>`;
+  else catBadge = `<span class="task-cat-badge cat-general">📝 To-Do</span>`;
+
+  let priorityBadge = '';
+  if (task.priority === 'high') priorityBadge = `<span class="task-priority-tag task-priority-high">● High</span>`;
+  else if (task.priority === 'medium') priorityBadge = `<span class="task-priority-tag task-priority-medium">● Med</span>`;
+  else priorityBadge = `<span class="task-priority-tag task-priority-low">● Low</span>`;
+
+  card.innerHTML = `
+    <div class="kanban-task-card-top">
+      <div class="task-badges-row">
+        ${catBadge}
+        ${priorityBadge}
       </div>
-    `;
-    return;
-  }
+      <button type="button" class="kanban-task-delete-btn" title="Delete Task">×</button>
+    </div>
+    <div class="kanban-task-title">${escapeHtml(task.title)}</div>
+    <div class="kanban-task-footer">
+      <div class="kanban-task-footer-left">
+        ${task.dueDate ? `<span class="task-due-badge due-${due.class}">${due.label}</span>` : ''}
+        ${lead ? `<span class="kanban-task-lead-link" title="Open Deal Context">@${escapeHtml(lead.name)}</span>` : ''}
+      </div>
+      <input type="checkbox" class="task-check" title="Toggle Done" ${isDone ? 'checked' : ''}>
+    </div>
+  `;
 
-  filtered.forEach(task => {
-    const item = document.createElement('div');
-    item.className = `task-card-item ${task.completed ? 'completed' : ''}`;
+  // Toggle Done checkbox
+  const chk = card.querySelector('.task-check');
+  chk.addEventListener('change', (e) => {
+    e.stopPropagation();
+    task.completed = e.target.checked;
+    task.status = e.target.checked ? 'DONE' : 'TODO';
+    saveTasksToStorage();
+    renderTasksView();
+    showToast(task.completed ? 'Task completed ✓' : 'Task moved to To Do');
+  });
 
-    const lead = task.leadId ? state.leads.find(l => l.id === task.leadId) : null;
-    const due = getDueDateStatus(task.dueDate);
-
-    let priorityBadge = '';
-    if (task.priority === 'high') priorityBadge = `<span class="task-priority-tag task-priority-high">● High</span>`;
-    if (task.priority === 'medium') priorityBadge = `<span class="task-priority-tag task-priority-medium">● Med</span>`;
-    if (task.priority === 'low') priorityBadge = `<span class="task-priority-tag task-priority-low">● Low</span>`;
-
-    item.innerHTML = `
-      <input type="checkbox" class="task-check" data-id="${task.id}" ${task.completed ? 'checked' : ''}>
-      <span class="task-text">${escapeHtml(task.title)}</span>
-      ${lead ? `<span class="task-lead-link" data-lead-id="${lead.id}" title="Open Lead Drawer">@${escapeHtml(lead.name)}</span>` : ''}
-      ${task.dueDate ? `<span class="task-due-badge due-${due.class}">${due.label}</span>` : ''}
-      ${priorityBadge}
-      <button type="button" class="task-delete-btn" data-id="${task.id}" title="Delete Task">×</button>
-    `;
-
-    // Click checkbox
-    item.querySelector('.task-check').addEventListener('change', (e) => {
-      task.completed = e.target.checked;
-      saveTasksToStorage();
-      renderTasksView();
-      showToast(task.completed ? 'Task completed ✓' : 'Task reopened');
-    });
-
-    // Click lead link -> open lead drawer!
-    if (lead) {
-      item.querySelector('.task-lead-link').addEventListener('click', () => {
+  // Lead Link
+  if (lead) {
+    const leadLink = card.querySelector('.kanban-task-lead-link');
+    if (leadLink) {
+      leadLink.addEventListener('click', (e) => {
+        e.stopPropagation();
         openLeadDrawer(lead.id);
       });
     }
+  }
 
-    // Click delete
-    item.querySelector('.task-delete-btn').addEventListener('click', () => {
-      state.tasks = state.tasks.filter(t => t.id !== task.id);
-      saveTasksToStorage();
-      renderTasksView();
-      showToast('Task removed');
-    });
-
-    container.appendChild(item);
+  // Delete task
+  const delBtn = card.querySelector('.kanban-task-delete-btn');
+  delBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    state.tasks = state.tasks.filter(t => t.id !== task.id);
+    saveTasksToStorage();
+    renderTasksView();
+    showToast('Task removed');
   });
+
+  return card;
+}
+
+function initTaskDragAndDrop() {
+  if (typeof Sortable === 'undefined') return;
+
+  taskSortableInstances.forEach(inst => {
+    try { inst.destroy(); } catch (e) {}
+  });
+  taskSortableInstances = [];
+
+  document.querySelectorAll('.task-cards-list').forEach(list => {
+    const sortable = new Sortable(list, {
+      group: 'samyoj-task-kanban',
+      animation: 150,
+      ghostClass: 'sortable-ghost',
+      chosenClass: 'sortable-chosen',
+      dragClass: 'sortable-drag',
+      fallbackOnBody: true,
+      swapThreshold: 0.65,
+      delay: 0,
+      onEnd: function (evt) {
+        const itemEl = evt.item;
+        const taskId = itemEl.getAttribute('data-task-id');
+        const targetStatus = evt.to.getAttribute('data-task-status');
+        const fromStatus = evt.from.getAttribute('data-task-status');
+
+        if (taskId && targetStatus && targetStatus !== fromStatus) {
+          moveTaskOptimistic(taskId, targetStatus, fromStatus, itemEl);
+        }
+      }
+    });
+    taskSortableInstances.push(sortable);
+  });
+}
+
+function moveTaskOptimistic(taskId, targetStatus, fromStatus, itemEl) {
+  const task = state.tasks.find(t => t.id === taskId);
+  if (!task) return;
+
+  task.status = targetStatus;
+  task.completed = (targetStatus === 'DONE');
+  saveTasksToStorage();
+
+  // Instant visual feedback
+  if (itemEl) {
+    itemEl.classList.remove('card-just-moved');
+    void itemEl.offsetWidth;
+    itemEl.classList.add('card-just-moved');
+    setTimeout(() => itemEl.classList.remove('card-just-moved'), 800);
+
+    // Update checkbox and strikethrough in real time
+    const chk = itemEl.querySelector('.task-check');
+    if (chk) chk.checked = task.completed;
+    itemEl.classList.toggle('task-completed', task.completed);
+  }
+
+  // Update counts
+  updateTaskBoardCounters();
+
+  let statusLabel = 'To Do';
+  if (targetStatus === 'IN_PROGRESS') statusLabel = 'In Progress';
+  if (targetStatus === 'DONE') statusLabel = 'Done';
+  showToast(`Task moved to ${statusLabel}! ⚡`, '✓');
+}
+
+function updateTaskBoardCounters() {
+  const allTasks = state.tasks || [];
+  const openTasks = allTasks.filter(t => t.status !== 'DONE' && !t.completed);
+
+  const badge = document.getElementById('tasksNavBadge');
+  if (badge) badge.textContent = openTasks.length;
+  const countOpenEl = document.getElementById('tasksOpenCount');
+  if (countOpenEl) countOpenEl.textContent = `${openTasks.length} open tasks`;
+
+  const todoCount = allTasks.filter(t => t.status === 'TODO' || (!t.status && !t.completed)).length;
+  const progressCount = allTasks.filter(t => t.status === 'IN_PROGRESS').length;
+  const doneCount = allTasks.filter(t => t.status === 'DONE' || t.completed).length;
+
+  const countTodoEl = document.getElementById('count-task-TODO');
+  const countProgEl = document.getElementById('count-task-IN_PROGRESS');
+  const countDoneEl = document.getElementById('count-task-DONE');
+
+  if (countTodoEl) countTodoEl.textContent = todoCount;
+  if (countProgEl) countProgEl.textContent = progressCount;
+  if (countDoneEl) countDoneEl.textContent = doneCount;
 }
 
 function setupTasksListeners() {
@@ -2330,20 +2564,25 @@ function setupTasksListeners() {
     formQuickAdd.addEventListener('submit', (e) => {
       e.preventDefault();
       const titleInput = document.getElementById('newTaskTitle');
+      const catSelect = document.getElementById('newTaskCategory');
+      const statusSelect = document.getElementById('newTaskStatus');
+      const prioritySelect = document.getElementById('newTaskPriority');
       const leadSelect = document.getElementById('newTaskLeadSelect');
       const dueInput = document.getElementById('newTaskDueDate');
-      const prioritySelect = document.getElementById('newTaskPriority');
 
-      const title = titleInput.value.trim();
+      const title = (titleInput?.value || '').trim();
       if (!title) return;
 
+      const targetStatus = statusSelect?.value || 'TODO';
       const newTask = {
         id: 'task-' + Date.now(),
         title: title,
-        leadId: leadSelect.value || '',
-        dueDate: dueInput.value || getRelativeDateOffset(0),
-        priority: prioritySelect.value || 'medium',
-        completed: false,
+        category: catSelect?.value || 'general',
+        status: targetStatus,
+        priority: prioritySelect?.value || 'medium',
+        leadId: leadSelect?.value || '',
+        dueDate: dueInput?.value || getRelativeDateOffset(0),
+        completed: targetStatus === 'DONE',
         createdAt: new Date().toISOString()
       };
 
@@ -2352,14 +2591,28 @@ function setupTasksListeners() {
       renderTasksView();
 
       titleInput.value = '';
-      showToast('Task added to schedule! ✓');
+      showToast('Task added to board! ⚡', '✓');
     });
   }
 
-  // Filter tabs
-  document.querySelectorAll('.task-filter-pill').forEach(btn => {
+  // Quick Add "+" buttons on column headers
+  document.querySelectorAll('.btn-quick-add-task-col').forEach(btn => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('.task-filter-pill').forEach(b => b.classList.remove('active'));
+      const colStatus = btn.getAttribute('data-status');
+      const statusSelect = document.getElementById('newTaskStatus');
+      const titleInput = document.getElementById('newTaskTitle');
+      if (statusSelect) statusSelect.value = colStatus;
+      if (titleInput) {
+        titleInput.focus();
+        titleInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    });
+  });
+
+  // Filter pills
+  document.querySelectorAll('#taskCategoryFilterPills .task-filter-pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#taskCategoryFilterPills .task-filter-pill').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       state.taskFilter = btn.getAttribute('data-task-filter');
       renderTasksView();
@@ -3295,19 +3548,36 @@ function setupEventListeners() {
     });
   });
 
-  // Saved view filters
+  // Saved view filters (Streamlined)
   document.querySelectorAll('.pill-btn').forEach(pill => {
     pill.addEventListener('click', () => {
       document.querySelectorAll('.pill-btn').forEach(p => p.classList.remove('active'));
       pill.classList.add('active');
 
+      const extraSelect = document.getElementById('extraFilterSelect');
+      if (extraSelect) extraSelect.value = '';
+
       state.activeFilter = pill.getAttribute('data-filter');
       const resetBtn = document.getElementById('btnResetFilters');
-      resetBtn.style.display = state.activeFilter === 'all' ? 'none' : 'inline-block';
+      if (resetBtn) resetBtn.style.display = state.activeFilter === 'all' ? 'none' : 'inline-block';
       
       renderApp();
     });
   });
+
+  const extraFilterSelect = document.getElementById('extraFilterSelect');
+  if (extraFilterSelect) {
+    extraFilterSelect.addEventListener('change', (e) => {
+      const val = e.target.value;
+      if (val) {
+        document.querySelectorAll('.pill-btn').forEach(p => p.classList.remove('active'));
+        state.activeFilter = val;
+        const resetBtn = document.getElementById('btnResetFilters');
+        if (resetBtn) resetBtn.style.display = 'inline-block';
+        renderApp();
+      }
+    });
+  }
 
   const btnResetFilters = document.getElementById('btnResetFilters');
   if (btnResetFilters) {
@@ -3316,6 +3586,8 @@ function setupEventListeners() {
       document.querySelectorAll('.pill-btn').forEach(p => p.classList.remove('active'));
       const allPill = document.querySelector('.pill-btn[data-filter="all"]');
       if (allPill) allPill.classList.add('active');
+      const extraSelect = document.getElementById('extraFilterSelect');
+      if (extraSelect) extraSelect.value = '';
       btnResetFilters.style.display = 'none';
       renderApp();
     });

@@ -2132,59 +2132,112 @@ html, body {
   color: #334155;
 }
 
-/* Dedicated Operator Tasks Manager */
-.tasks-page-container {
-  padding: 20px 24px;
-  max-width: 960px;
-  margin: 0 auto;
+/* ============================================================================
+ * FAST 60FPS DRAG & DROP & REAL-TIME FEEDBACK
+ * ============================================================================ */
+@keyframes justMovedPulse {
+  0% { transform: scale(1.02); box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.6); }
+  50% { transform: scale(1.01); box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.4); }
+  100% { transform: scale(1); box-shadow: var(--shadow-sm); }
 }
-.tasks-header-card {
+.card-just-moved {
+  animation: justMovedPulse 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+  border-color: #10B981 !important;
+}
+.cards-list.sortable-drag-over,
+.task-cards-list.sortable-drag-over {
+  background: rgba(5, 150, 105, 0.04) !important;
+  border: 2px dashed var(--brand-primary) !important;
+  border-radius: var(--radius-sm);
+}
+.sortable-ghost {
+  opacity: 0.35 !important;
+  border: 2px dashed var(--brand-primary) !important;
+  background: rgba(5, 150, 105, 0.08) !important;
+}
+.sortable-chosen {
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.2) !important;
+  cursor: grabbing !important;
+}
+
+/* ============================================================================
+ * STREAMLINED & WRAPPED FILTER TOOLBAR
+ * ============================================================================ */
+.toolbar-more-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.toolbar-filter-select {
+  height: 32px;
+  padding: 2px 24px 2px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #475569;
+  border: 1px solid #E2E8F0;
+  border-radius: var(--radius-full);
+  background-color: #F8FAFC;
+  cursor: pointer;
+  transition: var(--transition-fast);
+}
+.toolbar-filter-select:hover,
+.toolbar-filter-select:focus {
+  border-color: var(--brand-primary);
+  background-color: #FFFFFF;
+}
+
+/* ============================================================================
+ * TASK BOARD (KANBAN VIEW - REDESIGNED)
+ * ============================================================================ */
+.task-board-wrapper {
+  padding: 16px 20px;
+  height: calc(100vh - 65px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-sizing: border-box;
+}
+.task-board-header-card {
   background: #FFFFFF;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
-  padding: 18px 20px;
-  margin-bottom: 16px;
+  padding: 14px 18px;
   box-shadow: var(--shadow-sm);
+  flex-shrink: 0;
 }
-.tasks-title-row {
+.task-board-title-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 14px;
+  gap: 12px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.task-header-left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 .task-stats-badge {
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
   color: var(--brand-primary);
   background: var(--brand-light);
-  padding: 4px 10px;
+  padding: 2px 8px;
   border-radius: var(--radius-full);
 }
-.task-quick-add-bar {
+.task-category-filter-pills {
   display: flex;
-  gap: 8px;
-  margin-bottom: 14px;
-  flex-wrap: wrap;
-}
-.task-title-input { flex: 2; min-width: 220px; }
-.task-lead-select { flex: 1.2; min-width: 170px; }
-.task-due-input { width: 140px; }
-.task-priority-select { width: 120px; }
-.task-add-btn { white-space: nowrap; }
-
-.task-filter-tabs {
-  display: flex;
-  gap: 6px;
-  border-top: 1px solid var(--border-color);
-  padding-top: 12px;
+  align-items: center;
+  gap: 5px;
   flex-wrap: wrap;
 }
 .task-filter-pill {
   background: #F8FAFC;
   border: 1px solid #E2E8F0;
   border-radius: var(--radius-full);
-  padding: 4px 12px;
-  font-size: 12px;
+  padding: 4px 10px;
+  font-size: 11.5px;
   font-weight: 500;
   color: #475569;
   cursor: pointer;
@@ -2199,33 +2252,187 @@ html, body {
   border-color: var(--brand-primary);
 }
 
-.tasks-list-container {
+.task-quick-add-bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.task-title-input { flex: 2; min-width: 220px; }
+.task-cat-select { width: 155px; }
+.task-status-select { width: 115px; }
+.task-priority-select { width: 110px; }
+.task-lead-select { flex: 1.2; min-width: 160px; }
+.task-due-input { width: 135px; }
+.task-add-btn { white-space: nowrap; }
+
+/* Task Board Columns Canvas */
+.task-board-canvas {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  flex: 1;
+  min-height: 0;
+  overflow-x: auto;
+}
+.task-board-column {
+  background: #F8FAFC;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  min-width: 290px;
+  height: 100%;
+  overflow: hidden;
 }
-.task-card-item {
+.task-col-header {
+  padding: 10px 14px;
   display: flex;
   align-items: center;
-  gap: 12px;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border-color);
+  background: #FFFFFF;
+}
+.task-col-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.task-status-pill {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 3px 8px;
+  border-radius: var(--radius-full);
+}
+.pill-todo { background: #F1F5F9; color: #475569; border: 1px solid #CBD5E1; }
+.pill-progress { background: #EFF6FF; color: #2563EB; border: 1px solid #BFDBFE; }
+.pill-done { background: #ECFDF5; color: #059669; border: 1px solid #A7F3D0; }
+.task-col-count {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: #F1F5F9;
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+}
+.btn-quick-add-task-col {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text-muted);
+  border-radius: 4px;
+  padding: 2px 6px;
+}
+.btn-quick-add-task-col:hover {
+  background: #F1F5F9;
+  color: var(--brand-primary);
+}
+
+.task-cards-list {
+  padding: 12px;
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 120px;
+}
+
+/* Individual Kanban Task Card */
+.kanban-task-card {
   background: #FFFFFF;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-sm);
-  padding: 10px 14px;
-  transition: var(--transition-fast);
-  box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+  padding: 12px 14px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  cursor: grab;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  user-select: none;
 }
-.task-card-item:hover {
+.kanban-task-card:hover {
   border-color: #CBD5E1;
   box-shadow: var(--shadow-sm);
+  transform: translateY(-1px);
 }
-.task-card-item.completed {
+.kanban-task-card:active {
+  cursor: grabbing;
+}
+.kanban-task-card.task-completed {
+  opacity: 0.75;
   background: #F8FAFC;
-  opacity: 0.65;
 }
-.task-card-item.completed .task-text {
+.kanban-task-card.task-completed .kanban-task-title {
   text-decoration: line-through;
   color: #94A3B8;
+}
+.kanban-task-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.task-badges-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.task-cat-badge {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+.cat-coding { background: #EEF2FF; color: #4F46E5; }
+.cat-call { background: #FEF3C7; color: #D97706; }
+.cat-sales { background: #ECFDF5; color: #059669; }
+.cat-general { background: #F1F5F9; color: #475569; }
+
+.kanban-task-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.4;
+}
+.kanban-task-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 6px;
+  border-top: 1px solid #F1F5F9;
+  font-size: 11px;
+}
+.kanban-task-footer-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.kanban-task-lead-link {
+  color: var(--brand-primary);
+  font-weight: 600;
+  cursor: pointer;
+}
+.kanban-task-lead-link:hover {
+  text-decoration: underline;
+}
+.kanban-task-delete-btn {
+  border: none;
+  background: transparent;
+  color: #94A3B8;
+  font-size: 16px;
+  cursor: pointer;
+  padding: 0 4px;
+  line-height: 1;
+  border-radius: 4px;
+}
+.kanban-task-delete-btn:hover {
+  color: #EF4444;
+  background: #FEF2F2;
 }
 .task-check {
   width: 17px;
@@ -2663,21 +2870,34 @@ html, body {
     gap: 10px;
   }
 
-  /* 9. Dedicated Tasks Page Mobile */
-  .tasks-page-container {
-    padding: 12px 10px;
+  /* 9. Task Board Mobile Optimization */
+  .task-board-wrapper {
+    padding: 10px;
+    height: auto;
   }
-  .tasks-header-card {
-    padding: 14px 12px;
+  .task-board-header-card {
+    padding: 12px;
+  }
+  .task-board-canvas {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    height: auto;
+  }
+  .task-board-column {
+    min-width: 100%;
+    height: auto;
+    max-height: 520px;
   }
   .task-quick-add-bar {
     flex-direction: column;
     gap: 8px;
   }
   .task-title-input,
+  .task-cat-select,
+  .task-status-select,
+  .task-priority-select,
   .task-lead-select,
   .task-due-input,
-  .task-priority-select,
   .task-add-btn {
     width: 100% !important;
     flex: unset !important;
