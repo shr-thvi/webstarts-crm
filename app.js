@@ -1,0 +1,1531 @@
+/**
+ * SAMYOJ SALES BOARD - CORE APPLICATION
+ * Vanilla JavaScript (ES6+), Zero External Libraries
+ * Follows Clean Code, Single Source of Truth, Operator-First Philosophy
+ */
+
+// ============================================================================
+// 1. CONSTANTS & STAGES CONFIGURATION
+// ============================================================================
+const STAGES = ['NEW', 'CONTACTED', 'REPLIED', 'QUALIFIED', 'PROPOSAL', 'NEGOTIATION', 'WON'];
+const STORAGE_KEY = 'samyoj_sales_board_v1';
+
+// Initial realistic seed data for freelance / agency / B2B sales pipeline
+const SEED_LEADS = [
+  {
+    id: 'lead-1',
+    name: 'Rohit Sharma',
+    company: 'Shopino',
+    role: 'Founder',
+    project: 'Website Redesign',
+    value: 150000,
+    quotedValue: 140000,
+    clientBudget: '₹1.2L - ₹1.5L',
+    requirement: 'Modern e-commerce landing + custom catalog page. Looking to boost conversion rate ahead of festive quarter.',
+    source: 'LinkedIn',
+    stage: 'REPLIED',
+    isHot: true,
+    contactUrl: 'https://linkedin.com',
+    lastActivity: {
+      type: 'reply',
+      text: 'Client replied: Interested, lets discuss requirements this week.',
+      timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString()
+    },
+    nextAction: {
+      title: 'Schedule discovery call',
+      dueDate: getRelativeDateOffset(1), // Tomorrow
+      owner: 'Nirbhay'
+    },
+    timeline: [
+      { id: 't1', type: 'message', title: 'LinkedIn message sent', note: 'Sent tailored intro regarding mobile store speed optimization.', timestamp: new Date(Date.now() - 26 * 60 * 60 * 1000).toISOString() },
+      { id: 't2', type: 'reply', title: 'Client replied', note: 'Interested, lets discuss requirements this week.', timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString() }
+    ],
+    notes: 'Very clear on what he wants. Concerned about previous agency missing delivery timeline.',
+    createdAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString()
+  },
+  {
+    id: 'lead-2',
+    name: 'Sneha Verma',
+    company: 'Doka Health',
+    role: 'Product Lead',
+    project: 'Landing Page Optimization',
+    value: 85000,
+    quotedValue: 80000,
+    clientBudget: '₹75k - ₹90k',
+    requirement: 'High-converting medical tele-consultation landing page with interactive booking widget.',
+    source: 'Referral',
+    stage: 'CONTACTED',
+    isHot: false,
+    contactUrl: 'https://linkedin.com',
+    lastActivity: {
+      type: 'message',
+      text: 'Shared case study on doctor consultation flows.',
+      timestamp: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
+    },
+    nextAction: {
+      title: 'Follow up on case study feedback',
+      dueDate: getRelativeDateOffset(0), // Today
+      owner: 'Nirbhay'
+    },
+    timeline: [
+      { id: 't3', type: 'message', title: 'Case study shared', note: 'Sent link to our previous telemedicine UI case study.', timestamp: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString() }
+    ],
+    notes: 'Referred by Varun. High trust factor.',
+    createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString()
+  },
+  {
+    id: 'lead-3',
+    name: 'Vikram Singh',
+    company: 'CloudBase Systems',
+    role: 'CTO',
+    project: 'SaaS Multi-tenant UI',
+    value: 240000,
+    quotedValue: 240000,
+    clientBudget: '₹2.5L',
+    requirement: 'Complete overhaul of tenant administration console and billing graphs using modern clean CSS.',
+    source: 'LinkedIn',
+    stage: 'QUALIFIED',
+    isHot: true,
+    contactUrl: 'https://linkedin.com',
+    lastActivity: {
+      type: 'meeting',
+      text: 'Discovery call completed. Architecture aligned.',
+      timestamp: new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString()
+    },
+    nextAction: {
+      title: 'Send formal proposal & milestone estimate',
+      dueDate: getRelativeDateOffset(1), // Tomorrow
+      owner: 'Nirbhay'
+    },
+    timeline: [
+      { id: 't4', type: 'meeting', title: 'Discovery call held', note: 'Technical discussion went well. Need 4 weeks sprint.', timestamp: new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString() }
+    ],
+    notes: 'Technical founder. Prefers clean code without frontend bloat.',
+    createdAt: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString()
+  },
+  {
+    id: 'lead-4',
+    name: 'Priya Patel',
+    company: 'NexGen AI',
+    role: 'Co-founder',
+    project: 'Workflow Automation Console',
+    value: 320000,
+    quotedValue: 300000,
+    clientBudget: '₹3L - ₹3.5L',
+    requirement: 'AI automation dashboard for operational audit pipelines.',
+    source: 'Website',
+    stage: 'PROPOSAL',
+    isHot: true,
+    contactUrl: 'https://linkedin.com',
+    lastActivity: {
+      type: 'proposal',
+      text: 'Detailed PDF proposal delivered.',
+      timestamp: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString()
+    },
+    nextAction: {
+      title: 'Proposal review call with co-founders',
+      dueDate: getRelativeDateOffset(2),
+      owner: 'Nirbhay'
+    },
+    timeline: [
+      { id: 't5', type: 'proposal', title: 'Proposal delivered', note: 'Scope includes 3 milestone payments with verification gates.', timestamp: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString() }
+    ],
+    notes: 'Decision makers are Priya and her engineering lead.',
+    createdAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
+  },
+  {
+    id: 'lead-5',
+    name: 'Amit Joshi',
+    company: 'AgroVeda',
+    role: 'Director',
+    project: 'Supply Chain Tracker',
+    value: 135000,
+    quotedValue: 150000,
+    clientBudget: '₹1.2L',
+    requirement: 'Real-time dashboard for farm-to-warehouse dispatching.',
+    source: 'Cold Outreach',
+    stage: 'NEGOTIATION',
+    isHot: false,
+    contactUrl: 'https://linkedin.com',
+    lastActivity: {
+      type: 'call',
+      text: 'Negotiated scope reduction to meet budget.',
+      timestamp: new Date(Date.now() - 18 * 60 * 60 * 1000).toISOString()
+    },
+    nextAction: {
+      title: 'Send revised contract with ₹1.35L final figure',
+      dueDate: getRelativeDateOffset(0), // Today
+      owner: 'Nirbhay'
+    },
+    timeline: [
+      { id: 't6', type: 'call', title: 'Pricing negotiation', note: 'Agreed to remove analytics export module in v1 to fit ₹1.35L.', timestamp: new Date(Date.now() - 18 * 60 * 60 * 1000).toISOString() }
+    ],
+    notes: 'Ready to close as soon as updated contract is delivered.',
+    createdAt: new Date(Date.now() - 9 * 24 * 60 * 60 * 1000).toISOString()
+  },
+  {
+    id: 'lead-6',
+    name: 'Kunal Kapoor',
+    company: 'ScaleUp Ventures',
+    role: 'Managing Partner',
+    project: 'Portfolio Dashboard',
+    value: 180000,
+    quotedValue: 180000,
+    clientBudget: '₹1.8L',
+    requirement: 'Investor portfolio metrics consolidation board.',
+    source: 'Referral',
+    stage: 'WON',
+    isHot: true,
+    contactUrl: 'https://linkedin.com',
+    lastActivity: {
+      type: 'deal',
+      text: 'Deal won! Advance payment received.',
+      timestamp: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString()
+    },
+    nextAction: {
+      title: 'Sprint 1 Kickoff & Design Sign-off',
+      dueDate: getRelativeDateOffset(3),
+      owner: 'Nirbhay'
+    },
+    timeline: [
+      { id: 't7', type: 'deal', title: 'Deal closed won', note: '₹90,000 advance cleared in bank.', timestamp: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString() }
+    ],
+    notes: 'Great client. Potential for recurring monthly retainer.',
+    createdAt: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString()
+  },
+  {
+    id: 'lead-7',
+    name: 'Deepika Rao',
+    company: 'Zest Logistics',
+    role: 'Operations Head',
+    project: 'Driver Dispatch UI',
+    value: 165000,
+    quotedValue: 165000,
+    clientBudget: '₹1.5L - ₹1.7L',
+    requirement: 'Dispatch allocation panel with status pings.',
+    source: 'LinkedIn',
+    stage: 'NEW',
+    isHot: false,
+    contactUrl: 'https://linkedin.com',
+    lastActivity: {
+      type: 'note',
+      text: 'Lead profile reviewed and validated.',
+      timestamp: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString()
+    },
+    nextAction: {
+      title: 'Send first intro message on LinkedIn',
+      dueDate: getRelativeDateOffset(0), // Today
+      owner: 'Nirbhay'
+    },
+    timeline: [
+      { id: 't8', type: 'note', title: 'Lead identified', note: 'Found through post on supply chain logistics bottlenecks.', timestamp: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString() }
+    ],
+    notes: 'Mention mutual connection Rahul in outreach note.',
+    createdAt: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString()
+  },
+  {
+    id: 'lead-8',
+    name: 'Ananya Roy',
+    company: 'FinPulse Software',
+    role: 'Founder',
+    project: 'Payment Gateway UI',
+    value: 200000,
+    quotedValue: 200000,
+    clientBudget: '₹2L',
+    requirement: 'Embedded checkout flow redesign.',
+    source: 'LinkedIn',
+    stage: 'CONTACTED',
+    isHot: false,
+    contactUrl: 'https://linkedin.com',
+    lastActivity: {
+      type: 'message',
+      text: 'Sent follow up message with audit observations.',
+      timestamp: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString()
+    },
+    nextAction: {
+      title: 'Follow up #2 with live prototype link',
+      dueDate: getRelativeDateOffset(-2), // Overdue by 2 days!
+      owner: 'Nirbhay'
+    },
+    timeline: [
+      { id: 't9', type: 'message', title: 'Initial outreach', note: 'Outreach sent via LinkedIn InMail.', timestamp: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString() },
+      { id: 't10', type: 'message', title: 'Follow-up #1', note: 'Sent quick note inquiring if checkout UX was on this quarter road-map.', timestamp: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString() }
+    ],
+    notes: 'Overdue follow-up needed. Needs gentle reminder.',
+    createdAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
+  }
+];
+
+// ============================================================================
+// 2. APPLICATION STATE
+// ============================================================================
+const state = {
+  leads: loadLeadsFromStorage(),
+  currentView: 'board', // 'board' | 'table' | 'followups' | 'review' | 'lost'
+  activeFilter: 'all',  // 'all' | 'needs-attention' | 'waiting-client' | 'hot-leads' | 'overdue'
+  searchQuery: '',
+  selectedLeadId: null,
+  draggedLeadId: null,
+  activeComposerType: 'message'
+};
+
+// ============================================================================
+// 3. STORAGE & INITIALIZATION
+// ============================================================================
+function loadLeadsFromStorage() {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    try {
+      return JSON.parse(saved);
+    } catch (e) {
+      console.warn('Failed to parse saved leads, falling back to seed data.', e);
+    }
+  }
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(SEED_LEADS));
+  return [...SEED_LEADS];
+}
+
+function saveLeadsToStorage() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state.leads));
+}
+
+// ============================================================================
+// 4. UTILITY HELPERS
+// ============================================================================
+function getRelativeDateOffset(daysOffset) {
+  const d = new Date();
+  d.setDate(d.getDate() + daysOffset);
+  return d.toISOString().split('T')[0];
+}
+
+function formatCurrency(amount) {
+  if (!amount || isNaN(amount)) return '₹0';
+  if (amount >= 100000) {
+    const inLakhs = (amount / 100000).toFixed(1).replace(/\.0$/, '');
+    return `₹${inLakhs}L`;
+  }
+  return `₹${amount.toLocaleString('en-IN')}`;
+}
+
+function formatFullCurrency(amount) {
+  if (!amount || isNaN(amount)) return '₹0';
+  return `₹${amount.toLocaleString('en-IN')}`;
+}
+
+function formatRelativeTime(isoString) {
+  if (!isoString) return '';
+  const date = new Date(isoString);
+  const now = new Date();
+  const diffMs = now - date;
+  const diffSec = Math.floor(diffMs / 1000);
+  const diffMin = Math.floor(diffSec / 60);
+  const diffHour = Math.floor(diffMin / 60);
+  const diffDays = Math.floor(diffHour / 24);
+
+  if (diffSec < 60) return 'Just now';
+  if (diffMin < 60) return `${diffMin}m ago`;
+  if (diffHour < 24) return `${diffHour}h ago`;
+  if (diffDays === 1) return 'Yesterday';
+  if (diffDays < 7) return `${diffDays}d ago`;
+  return date.toLocaleDateString('en-IN', { month: 'short', day: 'numeric' });
+}
+
+function getDueDateStatus(dueDateString) {
+  if (!dueDateString) return { label: 'No date', class: 'upcoming' };
+  
+  const todayStr = new Date().toISOString().split('T')[0];
+  const targetDate = new Date(dueDateString);
+  const todayDate = new Date(todayStr);
+
+  const diffTime = targetDate - todayDate;
+  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+  if (diffDays < 0) {
+    const daysOver = Math.abs(diffDays);
+    return {
+      label: `${daysOver}d overdue`,
+      class: 'overdue',
+      isOverdue: true
+    };
+  } else if (diffDays === 0) {
+    return {
+      label: 'Today',
+      class: 'today',
+      isToday: true
+    };
+  } else if (diffDays === 1) {
+    return {
+      label: 'Tomorrow',
+      class: 'upcoming',
+      isTomorrow: true
+    };
+  } else {
+    const formatted = targetDate.toLocaleDateString('en-IN', { month: 'short', day: 'numeric' });
+    return {
+      label: formatted,
+      class: 'upcoming',
+      isUpcoming: true
+    };
+  }
+}
+
+function getInitials(name) {
+  if (!name) return '??';
+  const parts = name.trim().split(' ');
+  if (parts.length >= 2) {
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+  }
+  return name.slice(0, 2).toUpperCase();
+}
+
+function showToast(message, icon = '✓') {
+  const container = document.getElementById('toastContainer');
+  if (!container) return;
+
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.innerHTML = `<span>${icon}</span><span>${message}</span>`;
+  container.appendChild(toast);
+
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transform = 'translateY(10px)';
+    setTimeout(() => toast.remove(), 200);
+  }, 2600);
+}
+
+// ============================================================================
+// 5. RENDERING PIPELINE & VIEWS
+// ============================================================================
+function renderApp() {
+  updateMetricsAndBadges();
+  renderBoardView();
+  renderTableView();
+  renderFollowupsView();
+  renderReviewView();
+  renderLostView();
+  checkNextActionAlerts();
+}
+
+function getFilteredActiveLeads() {
+  return state.leads.filter(lead => {
+    // Stage must not be LOST
+    if (lead.stage === 'LOST') return false;
+
+    // Search query match
+    if (state.searchQuery) {
+      const q = state.searchQuery.toLowerCase();
+      const matchName = lead.name.toLowerCase().includes(q);
+      const matchComp = lead.company.toLowerCase().includes(q);
+      const matchProj = (lead.project || '').toLowerCase().includes(q);
+      const matchNotes = (lead.notes || '').toLowerCase().includes(q);
+      if (!matchName && !matchComp && !matchProj && !matchNotes) return false;
+    }
+
+    // Filter pill matching
+    if (state.activeFilter === 'needs-attention') {
+      const dueStatus = getDueDateStatus(lead.nextAction?.dueDate);
+      const hasNoAction = !lead.nextAction?.title;
+      const daysSinceActivity = lead.lastActivity?.timestamp 
+        ? (Date.now() - new Date(lead.lastActivity.timestamp)) / (1000 * 60 * 60 * 24) 
+        : 99;
+      return dueStatus.isOverdue || hasNoAction || daysSinceActivity > 7;
+    }
+
+    if (state.activeFilter === 'waiting-client') {
+      return lead.stage === 'PROPOSAL' || lead.stage === 'NEGOTIATION';
+    }
+
+    if (state.activeFilter === 'hot-leads') {
+      return !!lead.isHot;
+    }
+
+    if (state.activeFilter === 'overdue') {
+      const dueStatus = getDueDateStatus(lead.nextAction?.dueDate);
+      return dueStatus.isOverdue;
+    }
+
+    return true;
+  });
+}
+
+function updateMetricsAndBadges() {
+  const activeLeads = state.leads.filter(l => l.stage !== 'LOST');
+  const totalValue = activeLeads.reduce((acc, curr) => acc + (Number(curr.value) || 0), 0);
+  
+  // Pipeline summary in topbar
+  document.getElementById('summaryDealCount').textContent = `${activeLeads.length} deals`;
+  document.getElementById('summaryDealValue').textContent = formatCurrency(totalValue);
+
+  // Sidebar badge
+  document.getElementById('totalActiveLeadsBadge').textContent = activeLeads.length;
+
+  // Overdue followups count
+  let overdueCount = 0;
+  let dueTodayCount = 0;
+  let waitingCount = 0;
+  let hotCount = 0;
+  let attentionCount = 0;
+
+  activeLeads.forEach(lead => {
+    const due = getDueDateStatus(lead.nextAction?.dueDate);
+    if (due.isOverdue) overdueCount++;
+    if (due.isToday) dueTodayCount++;
+    if (lead.stage === 'PROPOSAL' || lead.stage === 'NEGOTIATION') waitingCount++;
+    if (lead.isHot) hotCount++;
+    
+    const daysSince = lead.lastActivity?.timestamp 
+      ? (Date.now() - new Date(lead.lastActivity.timestamp)) / (1000 * 60 * 60 * 24) 
+      : 99;
+    if (due.isOverdue || !lead.nextAction?.title || daysSince > 7) {
+      attentionCount++;
+    }
+  });
+
+  document.getElementById('dueFollowupsBadge').textContent = overdueCount + dueTodayCount;
+  document.getElementById('overdueCount').textContent = overdueCount;
+  document.getElementById('waitingCount').textContent = waitingCount;
+  document.getElementById('hotCount').textContent = hotCount;
+  document.getElementById('attentionCount').textContent = attentionCount;
+}
+
+function checkNextActionAlerts() {
+  const banner = document.getElementById('actionAlertBanner');
+  const bannerText = document.getElementById('actionAlertText');
+  const activeLeads = state.leads.filter(l => l.stage !== 'LOST');
+  const missingActionLeads = activeLeads.filter(l => !l.nextAction || !l.nextAction.title);
+
+  if (missingActionLeads.length > 0) {
+    banner.style.display = 'flex';
+    bannerText.textContent = `Action Discipline: ${missingActionLeads.length} active lead${missingActionLeads.length > 1 ? 's have' : ' has'} no scheduled Next Action.`;
+  } else {
+    banner.style.display = 'none';
+  }
+}
+
+// ============================================================================
+// 6. KANBAN BOARD VIEW
+// ============================================================================
+function renderBoardView() {
+  const activeLeads = getFilteredActiveLeads();
+
+  // Reset columns
+  STAGES.forEach(stage => {
+    const listEl = document.getElementById(`list-${stage}`);
+    const countEl = document.getElementById(`count-${stage}`);
+    const valEl = document.getElementById(`val-${stage}`);
+    if (listEl) listEl.innerHTML = '';
+    
+    const stageLeads = activeLeads.filter(l => l.stage === stage);
+    const stageTotalVal = stageLeads.reduce((acc, l) => acc + (Number(l.value) || 0), 0);
+
+    if (countEl) countEl.textContent = stageLeads.length;
+    if (valEl) valEl.textContent = formatCurrency(stageTotalVal);
+
+    stageLeads.forEach(lead => {
+      const cardEl = createBoardLeadCard(lead);
+      listEl.appendChild(cardEl);
+    });
+  });
+}
+
+function createBoardLeadCard(lead) {
+  const card = document.createElement('div');
+  card.className = 'lead-card';
+  card.draggable = true;
+  card.setAttribute('data-id', lead.id);
+
+  const due = getDueDateStatus(lead.nextAction?.dueDate);
+  const formattedVal = formatCurrency(lead.value);
+  const relativeAct = formatRelativeTime(lead.lastActivity?.timestamp);
+
+  card.innerHTML = `
+    <div class="card-top">
+      <h3 class="card-title">${escapeHtml(lead.name)}</h3>
+      ${lead.isHot ? `<span class="intent-badge">🔥 Hot</span>` : ''}
+    </div>
+    <div class="card-company-role">${escapeHtml(lead.role || 'Contact')} · ${escapeHtml(lead.company)}</div>
+    
+    <div class="card-project-row">
+      <span class="card-project-name" title="${escapeHtml(lead.project || 'Project')}">${escapeHtml(lead.project || 'Opportunity')}</span>
+      <span class="card-value">${formattedVal}</span>
+    </div>
+
+    <div class="card-last-activity">
+      <span>↗ ${escapeHtml(relativeAct)}:</span>
+      <span class="text-truncate" style="max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(lead.lastActivity?.text || 'No recent activity')}</span>
+    </div>
+
+    <div class="card-next-action-wrap">
+      <div class="card-next-action">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        <span class="text-truncate" style="max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(lead.nextAction?.title || 'Set next action')}</span>
+      </div>
+      <div class="card-due-row">
+        <span class="due-badge ${due.class}">
+          ${due.isOverdue ? '● ' : ''}${due.label}
+        </span>
+        <span class="text-xs text-muted">${escapeHtml(lead.source)}</span>
+      </div>
+    </div>
+  `;
+
+  // Click to open contextual drawer
+  card.addEventListener('click', (e) => {
+    openLeadDrawer(lead.id);
+  });
+
+  // Drag handlers
+  card.addEventListener('dragstart', (e) => {
+    state.draggedLeadId = lead.id;
+    card.classList.add('dragging');
+    e.dataTransfer.setData('text/plain', lead.id);
+    e.dataTransfer.effectAllowed = 'move';
+  });
+
+  card.addEventListener('dragend', () => {
+    state.draggedLeadId = null;
+    card.classList.remove('dragging');
+    document.querySelectorAll('.cards-list').forEach(col => col.classList.remove('drag-over'));
+  });
+
+  return card;
+}
+
+// Setup Column Drop Zones
+function initDragAndDrop() {
+  document.querySelectorAll('.cards-list').forEach(col => {
+    col.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      col.classList.add('drag-over');
+    });
+
+    col.addEventListener('dragleave', (e) => {
+      if (e.currentTarget.contains(e.relatedTarget)) return;
+      col.classList.remove('drag-over');
+    });
+
+    col.addEventListener('drop', (e) => {
+      e.preventDefault();
+      col.classList.remove('drag-over');
+      const leadId = e.dataTransfer.getData('text/plain') || state.draggedLeadId;
+      const targetStage = col.getAttribute('data-stage');
+
+      if (leadId && targetStage) {
+        moveLeadToStage(leadId, targetStage);
+      }
+    });
+  });
+}
+
+function moveLeadToStage(leadId, targetStage) {
+  const lead = state.leads.find(l => l.id === leadId);
+  if (!lead || lead.stage === targetStage) return;
+
+  const previousStage = lead.stage;
+  lead.stage = targetStage;
+
+  // Auto-log transition in timeline
+  const timelineItem = {
+    id: 't-' + Date.now(),
+    type: 'stage',
+    title: `Moved from ${previousStage} to ${targetStage}`,
+    note: `Pipeline updated directly on sales board.`,
+    timestamp: new Date().toISOString()
+  };
+  lead.timeline.unshift(timelineItem);
+  lead.lastActivity = {
+    type: 'stage',
+    text: `Stage moved to ${targetStage}`,
+    timestamp: new Date().toISOString()
+  };
+
+  saveLeadsToStorage();
+  renderApp();
+
+  if (state.selectedLeadId === leadId) {
+    updateDrawerUI(lead);
+  }
+
+  showToast(`${lead.name} moved to ${targetStage}`);
+}
+
+// ============================================================================
+// 7. DENSE TABLE VIEW
+// ============================================================================
+function renderTableView() {
+  const tableBody = document.getElementById('leadsTableBody');
+  if (!tableBody) return;
+  tableBody.innerHTML = '';
+
+  const activeLeads = getFilteredActiveLeads();
+
+  activeLeads.forEach(lead => {
+    const row = document.createElement('tr');
+    const due = getDueDateStatus(lead.nextAction?.dueDate);
+    const stageClass = `stage-${lead.stage.toLowerCase()}`;
+
+    row.innerHTML = `
+      <td>
+        <div style="font-weight: 600;">${escapeHtml(lead.name)}</div>
+        <div class="text-xs text-muted">${escapeHtml(lead.role || 'Contact')} · <span class="source-tag">${escapeHtml(lead.source)}</span></div>
+      </td>
+      <td>
+        <span style="font-weight: 500;">${escapeHtml(lead.company)}</span>
+      </td>
+      <td>
+        <div style="font-weight: 600; color: var(--brand-dark);">${formatCurrency(lead.value)}</div>
+        <div class="text-xs text-muted">${escapeHtml(lead.project || 'Project')}</div>
+      </td>
+      <td>
+        <span class="stage-tag ${stageClass}">${lead.stage}</span>
+      </td>
+      <td>
+        <div class="text-xs text-secondary">${escapeHtml(lead.lastActivity?.text || '-')}</div>
+        <div class="text-xs text-muted">${formatRelativeTime(lead.lastActivity?.timestamp)}</div>
+      </td>
+      <td>
+        <div style="font-weight: 600; font-size: 12px;">→ ${escapeHtml(lead.nextAction?.title || 'None')}</div>
+      </td>
+      <td>
+        <span class="due-badge ${due.class}">${due.label}</span>
+      </td>
+      <td class="text-right">
+        <button class="btn btn-sm btn-ghost btn-open-row-lead" data-id="${lead.id}">View</button>
+      </td>
+    `;
+
+    row.addEventListener('click', (e) => {
+      if (e.target.closest('button')) return;
+      openLeadDrawer(lead.id);
+    });
+
+    row.querySelector('.btn-open-row-lead').addEventListener('click', (e) => {
+      e.stopPropagation();
+      openLeadDrawer(lead.id);
+    });
+
+    tableBody.appendChild(row);
+  });
+}
+
+// ============================================================================
+// 8. FOLLOW-UPS VIEW
+// ============================================================================
+function renderFollowupsView() {
+  const overdueContainer = document.getElementById('agendaOverdueList');
+  const todayContainer = document.getElementById('agendaTodayList');
+  const upcomingContainer = document.getElementById('agendaUpcomingList');
+  if (!overdueContainer || !todayContainer || !upcomingContainer) return;
+
+  overdueContainer.innerHTML = '';
+  todayContainer.innerHTML = '';
+  upcomingContainer.innerHTML = '';
+
+  const activeLeads = state.leads.filter(l => l.stage !== 'LOST');
+
+  let overdueCount = 0;
+  let todayCount = 0;
+  let upcomingCount = 0;
+
+  activeLeads.forEach(lead => {
+    const due = getDueDateStatus(lead.nextAction?.dueDate);
+    const itemCard = document.createElement('div');
+    itemCard.className = 'followup-item-card';
+    itemCard.innerHTML = `
+      <div class="followup-lead-title">
+        <span>${escapeHtml(lead.name)} (${escapeHtml(lead.company)})</span>
+        <span class="due-badge ${due.class}">${due.label}</span>
+      </div>
+      <div class="followup-action-text">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        <strong>${escapeHtml(lead.nextAction?.title || 'No action assigned')}</strong>
+      </div>
+      <div class="text-xs text-muted">
+        Stage: <strong>${lead.stage}</strong> · ${formatCurrency(lead.value)}
+      </div>
+    `;
+
+    itemCard.addEventListener('click', () => openLeadDrawer(lead.id));
+
+    if (due.isOverdue) {
+      overdueContainer.appendChild(itemCard);
+      overdueCount++;
+    } else if (due.isToday) {
+      todayContainer.appendChild(itemCard);
+      todayCount++;
+    } else {
+      upcomingContainer.appendChild(itemCard);
+      upcomingCount++;
+    }
+  });
+
+  document.getElementById('agendaOverdueCount').textContent = overdueCount;
+  document.getElementById('agendaTodayCount').textContent = todayCount;
+  document.getElementById('agendaUpcomingCount').textContent = upcomingCount;
+}
+
+// ============================================================================
+// 9. WEEKLY REVIEW VIEW
+// ============================================================================
+function renderReviewView() {
+  const grid = document.getElementById('reviewMetricsGrid');
+  const insightsList = document.getElementById('reviewInsightsList');
+  if (!grid || !insightsList) return;
+
+  const totalLeads = state.leads.length;
+  const contactedCount = state.leads.filter(l => ['CONTACTED', 'REPLIED', 'QUALIFIED', 'PROPOSAL', 'NEGOTIATION', 'WON'].includes(l.stage)).length;
+  const repliedCount = state.leads.filter(l => ['REPLIED', 'QUALIFIED', 'PROPOSAL', 'NEGOTIATION', 'WON'].includes(l.stage)).length;
+  const wonCount = state.leads.filter(l => l.stage === 'WON').length;
+  const lostCount = state.leads.filter(l => l.stage === 'LOST').length;
+
+  const wonRevenue = state.leads
+    .filter(l => l.stage === 'WON')
+    .reduce((sum, l) => sum + (Number(l.value) || 0), 0);
+
+  const replyRate = contactedCount > 0 ? Math.round((repliedCount / contactedCount) * 100) : 0;
+  const closeRate = (wonCount + lostCount) > 0 ? Math.round((wonCount / (wonCount + lostCount)) * 100) : 0;
+
+  grid.innerHTML = `
+    <div class="metric-tile">
+      <div class="metric-tile-label">Approached Leads</div>
+      <div class="metric-tile-number">${contactedCount}</div>
+      <div class="metric-tile-sub">Total outreach in cycle</div>
+    </div>
+    <div class="metric-tile">
+      <div class="metric-tile-label">Reply Rate</div>
+      <div class="metric-tile-number">${replyRate}%</div>
+      <div class="metric-tile-sub">${repliedCount} positive responses</div>
+    </div>
+    <div class="metric-tile">
+      <div class="metric-tile-label">Closed Revenue</div>
+      <div class="metric-tile-number text-primary">${formatCurrency(wonRevenue)}</div>
+      <div class="metric-tile-sub">${wonCount} deal${wonCount === 1 ? '' : 's'} won</div>
+    </div>
+    <div class="metric-tile">
+      <div class="metric-tile-label">Win Rate</div>
+      <div class="metric-tile-number">${closeRate}%</div>
+      <div class="metric-tile-sub">${lostCount} archived as lost</div>
+    </div>
+  `;
+
+  insightsList.innerHTML = `
+    <div class="insight-item">
+      <span>⚡</span>
+      <div>
+        <strong>Outreach Momentum:</strong> 
+        Reply rate stands at ${replyRate}%. Personalized intro notes referencing specific technical challenges yield 2x reply speed.
+      </div>
+    </div>
+    <div class="insight-item">
+      <span>🎯</span>
+      <div>
+        <strong>Primary Bottleneck:</strong> 
+        Deals in PROPOSAL stage require follow-up within 48h to prevent client scope drift.
+      </div>
+    </div>
+    <div class="insight-item">
+      <span>🛡️</span>
+      <div>
+        <strong>Execution Discipline:</strong> 
+        Maintaining one explicit Next Action per lead has kept dormant leads under 10% of active pipeline.
+      </div>
+    </div>
+  `;
+}
+
+// ============================================================================
+// 10. LOST DEALS ARCHIVE VIEW
+// ============================================================================
+function renderLostView() {
+  const lostBody = document.getElementById('lostTableBody');
+  if (!lostBody) return;
+  lostBody.innerHTML = '';
+
+  const lostLeads = state.leads.filter(l => l.stage === 'LOST');
+
+  if (lostLeads.length === 0) {
+    lostBody.innerHTML = `
+      <tr>
+        <td colspan="7" style="text-align: center; color: var(--text-muted); padding: 30px;">
+          No lost deals recorded yet.
+        </td>
+      </tr>
+    `;
+    return;
+  }
+
+  lostLeads.forEach(lead => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>
+        <strong>${escapeHtml(lead.name)}</strong>
+        <div class="text-xs text-muted">${escapeHtml(lead.role || '')}</div>
+      </td>
+      <td>${escapeHtml(lead.company)}</td>
+      <td>
+        <div style="font-weight: 600;">${formatCurrency(lead.value)}</div>
+        <div class="text-xs text-muted">${escapeHtml(lead.project || '')}</div>
+      </td>
+      <td>
+        <span class="stage-tag stage-lost">${escapeHtml(lead.lostReason || 'Unknown')}</span>
+      </td>
+      <td>
+        <span class="text-xs text-secondary">${escapeHtml(lead.lostNote || 'No specific note entered')}</span>
+      </td>
+      <td class="text-xs text-muted">
+        ${formatRelativeTime(lead.lastActivity?.timestamp)}
+      </td>
+      <td class="text-right">
+        <button class="btn btn-sm btn-ghost btn-reopen-lead" data-id="${lead.id}">Reopen Deal</button>
+      </td>
+    `;
+
+    tr.querySelector('.btn-reopen-lead').addEventListener('click', (e) => {
+      e.stopPropagation();
+      reopenLostLead(lead.id);
+    });
+
+    lostBody.appendChild(tr);
+  });
+}
+
+function reopenLostLead(leadId) {
+  const lead = state.leads.find(l => l.id === leadId);
+  if (!lead) return;
+
+  lead.stage = 'NEW';
+  lead.lostReason = null;
+  lead.lostNote = null;
+  lead.lastActivity = {
+    type: 'reopened',
+    text: 'Deal reopened from archive back to NEW stage.',
+    timestamp: new Date().toISOString()
+  };
+  lead.timeline.unshift({
+    id: 't-' + Date.now(),
+    type: 'deal',
+    title: 'Deal Reopened',
+    note: 'Lead moved back to active pipeline in NEW stage.',
+    timestamp: new Date().toISOString()
+  });
+
+  saveLeadsToStorage();
+  renderApp();
+  showToast(`${lead.name} reopened back to NEW stage!`);
+}
+
+// ============================================================================
+// 11. CONTEXTUAL DRAWER INTERACTIONS
+// ============================================================================
+function openLeadDrawer(leadId) {
+  const lead = state.leads.find(l => l.id === leadId);
+  if (!lead) return;
+
+  state.selectedLeadId = leadId;
+  updateDrawerUI(lead);
+
+  const drawer = document.getElementById('leadDrawer');
+  const overlay = document.getElementById('drawerOverlay');
+  drawer.classList.add('open');
+  overlay.classList.add('active');
+
+  // Reset completion sheet state
+  document.getElementById('actionCompletionSheet').style.display = 'none';
+}
+
+function closeLeadDrawer() {
+  state.selectedLeadId = null;
+  const drawer = document.getElementById('leadDrawer');
+  const overlay = document.getElementById('drawerOverlay');
+  drawer.classList.remove('open');
+  overlay.classList.remove('active');
+}
+
+function updateDrawerUI(lead) {
+  // Identity
+  document.getElementById('drawerAvatar').textContent = getInitials(lead.name);
+  document.getElementById('drawerLeadName').textContent = lead.name;
+  document.getElementById('drawerLeadRoleCompany').textContent = `${lead.role || 'Contact'} @ ${lead.company}`;
+  document.getElementById('drawerLeadSource').textContent = lead.source;
+
+  // Contact links
+  const contactLink = document.getElementById('drawerContactLink');
+  contactLink.href = lead.contactUrl || '#';
+  document.getElementById('drawerContactLabel').textContent = lead.source === 'LinkedIn' ? 'LinkedIn' : 'Contact URL';
+
+  // Stage Stepper
+  const stageSelect = document.getElementById('drawerStageSelect');
+  stageSelect.value = lead.stage;
+
+  const track = document.getElementById('drawerStageTrack');
+  track.innerHTML = '';
+  const currentIdx = STAGES.indexOf(lead.stage);
+
+  STAGES.forEach((stage, idx) => {
+    const step = document.createElement('div');
+    step.className = 'stepper-step';
+    if (idx < currentIdx) step.classList.add('completed');
+    if (idx === currentIdx) step.classList.add('active');
+    step.title = stage;
+    track.appendChild(step);
+  });
+
+  // Priority Next Action Box
+  const due = getDueDateStatus(lead.nextAction?.dueDate);
+  const duePill = document.getElementById('drawerActionDuePill');
+  duePill.textContent = due.label;
+  duePill.className = `action-due-pill due-badge ${due.class}`;
+
+  document.getElementById('drawerActionTitle').textContent = lead.nextAction?.title || 'No Next Action Scheduled (Urgent)';
+  document.getElementById('drawerActionOwner').textContent = `Owner: ${lead.nextAction?.owner || 'You'}`;
+
+  // Project Scope
+  document.getElementById('drawerProjectName').textContent = lead.project || 'Opportunity Scope';
+  document.getElementById('drawerProjectValue').textContent = formatFullCurrency(lead.value);
+  document.getElementById('drawerQuotedValue').textContent = lead.quotedValue ? formatFullCurrency(lead.quotedValue) : 'Not quoted';
+  document.getElementById('drawerClientBudget').textContent = lead.clientBudget || 'Not specified';
+  document.getElementById('drawerProjectRequirement').textContent = lead.requirement || 'No detailed scope notes captured yet.';
+
+  // Render Timeline
+  renderDrawerTimeline(lead);
+
+  // Notes tab
+  document.getElementById('drawerGeneralNotes').value = lead.notes || '';
+}
+
+function renderDrawerTimeline(lead) {
+  const container = document.getElementById('drawerTimelineList');
+  container.innerHTML = '';
+
+  if (!lead.timeline || lead.timeline.length === 0) {
+    container.innerHTML = '<div class="text-muted text-xs p-2">No timeline items recorded yet.</div>';
+    return;
+  }
+
+  lead.timeline.forEach(item => {
+    const entry = document.createElement('div');
+    entry.className = 'timeline-entry';
+    
+    let bulletIcon = '•';
+    if (item.type === 'message') bulletIcon = '↗';
+    if (item.type === 'reply') bulletIcon = '↙';
+    if (item.type === 'call') bulletIcon = '☎';
+    if (item.type === 'meeting') bulletIcon = '📅';
+    if (item.type === 'note') bulletIcon = '📝';
+    if (item.type === 'deal') bulletIcon = '✓';
+    if (item.type === 'stage') bulletIcon = '➔';
+
+    entry.innerHTML = `
+      <div class="timeline-bullet">${bulletIcon}</div>
+      <div class="timeline-header">
+        <span class="timeline-title">${escapeHtml(item.title)}</span>
+        <span class="timeline-time">${formatRelativeTime(item.timestamp)}</span>
+      </div>
+      <div class="timeline-note">${escapeHtml(item.note || '')}</div>
+    `;
+
+    container.appendChild(entry);
+  });
+}
+
+// Complete Next Action Workflow
+function setupActionCompletionFlow() {
+  const btnMarkDone = document.getElementById('btnMarkActionDone');
+  const sheet = document.getElementById('actionCompletionSheet');
+  const btnSave = document.getElementById('btnSaveCompletedAction');
+  const btnCancel = document.getElementById('btnCancelCompleteSheet');
+
+  btnMarkDone.addEventListener('click', () => {
+    sheet.style.display = sheet.style.display === 'none' ? 'block' : 'none';
+    document.getElementById('sheetNewDueDate').value = getRelativeDateOffset(1); // Default to tomorrow
+  });
+
+  btnCancel.addEventListener('click', () => {
+    sheet.style.display = 'none';
+  });
+
+  // Outcome chips selection
+  document.querySelectorAll('.outcome-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('.outcome-chip').forEach(c => c.classList.remove('selected'));
+      chip.classList.add('selected');
+    });
+  });
+
+  btnSave.addEventListener('click', () => {
+    if (!state.selectedLeadId) return;
+    const lead = state.leads.find(l => l.id === state.selectedLeadId);
+    if (!lead) return;
+
+    const selectedChip = document.querySelector('.outcome-chip.selected');
+    const outcomeText = selectedChip ? selectedChip.getAttribute('data-outcome') : 'Completed';
+    const noteText = document.getElementById('actionResultNote').value.trim();
+    const newActionTitle = document.getElementById('sheetNewNextAction').value.trim();
+    const newDueDate = document.getElementById('sheetNewDueDate').value;
+
+    // 1. Add completed action to timeline
+    const completedActionItem = {
+      id: 't-' + Date.now(),
+      type: 'deal',
+      title: `Completed: ${lead.nextAction?.title || 'Action'} (${outcomeText})`,
+      note: noteText || `Result: ${outcomeText}`,
+      timestamp: new Date().toISOString()
+    };
+    lead.timeline.unshift(completedActionItem);
+
+    // 2. Set new next action
+    lead.nextAction = {
+      title: newActionTitle || 'Follow up on next steps',
+      dueDate: newDueDate || getRelativeDateOffset(1),
+      owner: 'Nirbhay'
+    };
+
+    // 3. Update last activity
+    lead.lastActivity = {
+      type: 'action',
+      text: `${outcomeText}: ${noteText || lead.nextAction.title}`,
+      timestamp: new Date().toISOString()
+    };
+
+    saveLeadsToStorage();
+    renderApp();
+    updateDrawerUI(lead);
+    sheet.style.display = 'none';
+    document.getElementById('actionResultNote').value = '';
+    document.getElementById('sheetNewNextAction').value = '';
+
+    showToast('Action marked completed! Next action scheduled.');
+  });
+}
+
+// Activity Composer Logic
+function setupActivityComposer() {
+  document.querySelectorAll('.composer-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('.composer-chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      state.activeComposerType = chip.getAttribute('data-type');
+    });
+  });
+
+  const btnSubmit = document.getElementById('btnLogActivitySubmit');
+  btnSubmit.addEventListener('click', () => {
+    if (!state.selectedLeadId) return;
+    const lead = state.leads.find(l => l.id === state.selectedLeadId);
+    if (!lead) return;
+
+    const noteInput = document.getElementById('composerNoteInput');
+    const noteText = noteInput.value.trim();
+    if (!noteText) {
+      alert('Please enter a note for the activity.');
+      return;
+    }
+
+    const type = state.activeComposerType;
+    let title = 'Activity logged';
+    if (type === 'message') title = 'Message sent';
+    if (type === 'call') title = 'Call completed';
+    if (type === 'meeting') title = 'Meeting held';
+    if (type === 'note') title = 'Internal note';
+
+    // Auto-advance stage if checkbox checked
+    const advanceStageCheckbox = document.getElementById('composerAdvanceStage');
+    if (advanceStageCheckbox.checked) {
+      const currentIdx = STAGES.indexOf(lead.stage);
+      if (currentIdx !== -1 && currentIdx < STAGES.length - 1) {
+        lead.stage = STAGES[currentIdx + 1];
+        showToast(`Advanced stage to ${lead.stage}`);
+      }
+    }
+
+    // Add to timeline
+    const timelineItem = {
+      id: 't-' + Date.now(),
+      type: type,
+      title: title,
+      note: noteText,
+      timestamp: new Date().toISOString()
+    };
+    lead.timeline.unshift(timelineItem);
+
+    // Update last activity
+    lead.lastActivity = {
+      type: type,
+      text: noteText,
+      timestamp: new Date().toISOString()
+    };
+
+    noteInput.value = '';
+    advanceStageCheckbox.checked = false;
+
+    saveLeadsToStorage();
+    renderApp();
+    updateDrawerUI(lead);
+    showToast('Activity logged to timeline');
+  });
+
+  // Save plain notes
+  document.getElementById('btnSaveLeadNotes').addEventListener('click', () => {
+    if (!state.selectedLeadId) return;
+    const lead = state.leads.find(l => l.id === state.selectedLeadId);
+    if (!lead) return;
+
+    lead.notes = document.getElementById('drawerGeneralNotes').value;
+    saveLeadsToStorage();
+    showToast('Notes saved successfully');
+  });
+
+  // Stage dropdown inside drawer
+  document.getElementById('drawerStageSelect').addEventListener('change', (e) => {
+    if (!state.selectedLeadId) return;
+    moveLeadToStage(state.selectedLeadId, e.target.value);
+  });
+}
+
+// ============================================================================
+// 12. MODALS (Add Lead, Lost Reason, Edit Scope)
+// ============================================================================
+function setupModals() {
+  // Modal close handlers
+  document.querySelectorAll('.btn-close-modal').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const modalId = btn.getAttribute('data-modal');
+      closeModal(modalId);
+    });
+  });
+
+  // Add Lead Modal Triggers
+  const openAddModal = () => {
+    document.getElementById('formAddLead').reset();
+    document.getElementById('addLeadDueDate').value = getRelativeDateOffset(0); // Today default
+    openModal('modalAddLead');
+    setTimeout(() => document.getElementById('addLeadName').focus(), 50);
+  };
+
+  document.getElementById('btnQuickAddSidebar').addEventListener('click', openAddModal);
+  document.getElementById('btnQuickAddTop').addEventListener('click', openAddModal);
+
+  // Form Add Lead Submit
+  document.getElementById('formAddLead').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = document.getElementById('addLeadName').value.trim();
+    const company = document.getElementById('addLeadCompany').value.trim();
+    const role = document.getElementById('addLeadRole').value.trim() || 'Founder / Lead';
+    const project = document.getElementById('addLeadProject').value.trim() || 'New Requirement';
+    const value = Number(document.getElementById('addLeadValue').value) || 100000;
+    const contactUrl = document.getElementById('addLeadContact').value.trim() || 'https://linkedin.com';
+    const source = document.getElementById('addLeadSource').value;
+    const nextActionTitle = document.getElementById('addLeadNextAction').value.trim() || 'Initial contact outreach';
+    const dueDate = document.getElementById('addLeadDueDate').value || getRelativeDateOffset(0);
+
+    const newLead = {
+      id: 'lead-' + Date.now(),
+      name,
+      company,
+      role,
+      project,
+      value,
+      quotedValue: value,
+      clientBudget: formatCurrency(value),
+      requirement: project,
+      source,
+      stage: 'NEW',
+      isHot: false,
+      contactUrl,
+      lastActivity: {
+        type: 'note',
+        text: 'Lead created in system',
+        timestamp: new Date().toISOString()
+      },
+      nextAction: {
+        title: nextActionTitle,
+        dueDate: dueDate,
+        owner: 'Nirbhay'
+      },
+      timeline: [
+        {
+          id: 't-' + Date.now(),
+          type: 'note',
+          title: 'Lead created',
+          note: `Added via Quick Add. Source: ${source}.`,
+          timestamp: new Date().toISOString()
+        }
+      ],
+      notes: '',
+      createdAt: new Date().toISOString()
+    };
+
+    state.leads.unshift(newLead);
+    saveLeadsToStorage();
+    closeModal('modalAddLead');
+    renderApp();
+    showToast(`Lead created for ${name}! Card placed in NEW stage.`);
+  });
+
+  // Mark Won Button
+  document.getElementById('btnMarkDealWon').addEventListener('click', () => {
+    if (!state.selectedLeadId) return;
+    moveLeadToStage(state.selectedLeadId, 'WON');
+    showToast(`🎉 Congratulations! Deal marked as WON!`, '🏆');
+  });
+
+  // Mark Lost Button -> Opens Lost Reason Modal
+  document.getElementById('btnMarkDealLost').addEventListener('click', () => {
+    if (!state.selectedLeadId) return;
+    document.getElementById('formLostReason').reset();
+    openModal('modalLostReason');
+  });
+
+  // Form Lost Reason Submit
+  document.getElementById('formLostReason').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!state.selectedLeadId) return;
+    const lead = state.leads.find(l => l.id === state.selectedLeadId);
+    if (!lead) return;
+
+    const reasonEl = document.querySelector('input[name="lostReason"]:checked');
+    const reason = reasonEl ? reasonEl.value : 'Other';
+    const note = document.getElementById('lostReasonNote').value.trim();
+
+    lead.stage = 'LOST';
+    lead.lostReason = reason;
+    lead.lostNote = note;
+    lead.lastActivity = {
+      type: 'deal',
+      text: `Deal closed lost (${reason})`,
+      timestamp: new Date().toISOString()
+    };
+    lead.timeline.unshift({
+      id: 't-' + Date.now(),
+      type: 'deal',
+      title: `Deal marked as Lost: ${reason}`,
+      note: note || 'Moved to archive.',
+      timestamp: new Date().toISOString()
+    });
+
+    saveLeadsToStorage();
+    closeModal('modalLostReason');
+    closeLeadDrawer();
+    renderApp();
+    showToast(`Deal moved to Lost Archive (${reason})`);
+  });
+
+  // Edit Project Scope Modal
+  document.getElementById('btnEditProjectScope').addEventListener('click', () => {
+    if (!state.selectedLeadId) return;
+    const lead = state.leads.find(l => l.id === state.selectedLeadId);
+    if (!lead) return;
+
+    document.getElementById('editProjectName').value = lead.project || '';
+    document.getElementById('editProjectEstimated').value = lead.value || '';
+    document.getElementById('editProjectQuoted').value = lead.quotedValue || '';
+    document.getElementById('editClientBudget').value = lead.clientBudget || '';
+    document.getElementById('editScopeRequirement').value = lead.requirement || '';
+
+    openModal('modalEditScope');
+  });
+
+  document.getElementById('formEditScope').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!state.selectedLeadId) return;
+    const lead = state.leads.find(l => l.id === state.selectedLeadId);
+    if (!lead) return;
+
+    lead.project = document.getElementById('editProjectName').value.trim();
+    lead.value = Number(document.getElementById('editProjectEstimated').value) || 0;
+    lead.quotedValue = Number(document.getElementById('editProjectQuoted').value) || 0;
+    lead.clientBudget = document.getElementById('editClientBudget').value.trim();
+    lead.requirement = document.getElementById('editScopeRequirement').value.trim();
+
+    saveLeadsToStorage();
+    closeModal('modalEditScope');
+    updateDrawerUI(lead);
+    renderApp();
+    showToast('Project scope updated!');
+  });
+}
+
+function openModal(id) {
+  const m = document.getElementById(id);
+  if (m) m.classList.add('open');
+}
+
+function closeModal(id) {
+  const m = document.getElementById(id);
+  if (m) m.classList.remove('open');
+}
+
+// ============================================================================
+// 13. NAVIGATION, SHORTCUTS & EVENT LISTENERS
+// ============================================================================
+function setupEventListeners() {
+  // Sidebar view links
+  document.querySelectorAll('.nav-item').forEach(item => {
+    item.addEventListener('click', (e) => {
+      e.preventDefault();
+      document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+      item.classList.add('active');
+
+      const view = item.getAttribute('data-view');
+      switchView(view);
+    });
+  });
+
+  // Topbar segmented control (Board vs Table)
+  document.querySelectorAll('.segment-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.segment-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      const view = btn.getAttribute('data-view-target');
+      switchView(view);
+    });
+  });
+
+  // Saved view filters
+  document.querySelectorAll('.pill-btn').forEach(pill => {
+    pill.addEventListener('click', () => {
+      document.querySelectorAll('.pill-btn').forEach(p => p.classList.remove('active'));
+      pill.classList.add('active');
+
+      state.activeFilter = pill.getAttribute('data-filter');
+      const resetBtn = document.getElementById('btnResetFilters');
+      resetBtn.style.display = state.activeFilter === 'all' ? 'none' : 'inline-block';
+      
+      renderApp();
+    });
+  });
+
+  document.getElementById('btnResetFilters').addEventListener('click', () => {
+    state.activeFilter = 'all';
+    document.querySelectorAll('.pill-btn').forEach(p => p.classList.remove('active'));
+    document.querySelector('.pill-btn[data-filter="all"]').classList.add('active');
+    document.getElementById('btnResetFilters').style.display = 'none';
+    renderApp();
+  });
+
+  // Search input
+  const searchInput = document.getElementById('globalSearchInput');
+  searchInput.addEventListener('input', (e) => {
+    state.searchQuery = e.target.value.trim();
+    renderApp();
+  });
+
+  // Action alert banner action
+  document.getElementById('btnResolveAlertAction').addEventListener('click', () => {
+    state.activeFilter = 'needs-attention';
+    document.querySelectorAll('.pill-btn').forEach(p => p.classList.remove('active'));
+    document.querySelector('.pill-btn[data-filter="needs-attention"]').classList.add('active');
+    renderApp();
+  });
+
+  // Drawer Overlay & Close Button
+  document.getElementById('btnCloseDrawer').addEventListener('click', closeLeadDrawer);
+  document.getElementById('drawerOverlay').addEventListener('click', closeLeadDrawer);
+
+  // Drawer Tabs switching
+  document.querySelectorAll('.drawer-tabs-header .tab-btn').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.drawer-tabs-header .tab-btn').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+
+      tab.classList.add('active');
+      const target = tab.getAttribute('data-tab');
+      if (target === 'timeline') document.getElementById('tabTimeline').classList.add('active');
+      if (target === 'notes') document.getElementById('tabNotes').classList.add('active');
+    });
+  });
+
+  // Toggle Sidebar
+  document.getElementById('btnToggleSidebar').addEventListener('click', () => {
+    document.getElementById('sidebar').classList.toggle('collapsed');
+  });
+
+  // Keyboard Shortcuts (C for create, / for search, Esc to close)
+  document.addEventListener('keydown', (e) => {
+    // Ignore if typing inside input / textarea
+    const isTyping = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName);
+
+    if (e.key === 'Escape') {
+      closeLeadDrawer();
+      document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('open'));
+    }
+
+    if (!isTyping) {
+      if (e.key === 'c' || e.key === 'C') {
+        e.preventDefault();
+        document.getElementById('btnQuickAddSidebar').click();
+      }
+
+      if (e.key === '/' || e.key === 'f' || e.key === 'F') {
+        e.preventDefault();
+        document.getElementById('globalSearchInput').focus();
+      }
+    }
+  });
+
+  // Quick log call / message inside drawer
+  document.getElementById('btnLogCallContact').addEventListener('click', () => {
+    document.querySelector('.composer-chip[data-type="call"]').click();
+    document.getElementById('composerNoteInput').focus();
+  });
+
+  document.getElementById('btnLogMessageContact').addEventListener('click', () => {
+    document.querySelector('.composer-chip[data-type="message"]').click();
+    document.getElementById('composerNoteInput').focus();
+  });
+}
+
+function switchView(viewName) {
+  state.currentView = viewName;
+
+  // Update Page Title
+  const titles = {
+    board: 'Sales Board',
+    table: 'All Leads',
+    followups: 'Follow-ups Agenda',
+    review: 'Weekly Sales Review',
+    lost: 'Lost Deals Archive'
+  };
+  document.getElementById('pageTitle').textContent = titles[viewName] || 'Sales Board';
+
+  // Toggle view panels
+  document.querySelectorAll('.view-panel').forEach(p => p.classList.remove('active'));
+  
+  if (viewName === 'board') document.getElementById('viewBoard').classList.add('active');
+  if (viewName === 'table') document.getElementById('viewTable').classList.add('active');
+  if (viewName === 'followups') document.getElementById('viewFollowups').classList.add('active');
+  if (viewName === 'review') document.getElementById('viewReview').classList.add('active');
+  if (viewName === 'lost') document.getElementById('viewLost').classList.add('active');
+
+  // Synchronize segmented control
+  document.querySelectorAll('.segment-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.getAttribute('data-view-target') === viewName);
+  });
+
+  renderApp();
+}
+
+function escapeHtml(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
+// ============================================================================
+// 14. BOOTSTRAP APPLICATION
+// ============================================================================
+document.addEventListener('DOMContentLoaded', () => {
+  initDragAndDrop();
+  setupActionCompletionFlow();
+  setupActivityComposer();
+  setupModals();
+  setupEventListeners();
+  renderApp();
+});

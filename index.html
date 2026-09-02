@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Samyoj Sales Board</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    
+    <!-- Left Navigation Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="brand-logo">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <span class="brand-name">Samyoj</span>
+            <span class="brand-sub">Sales Board</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-action">
+        <button class="btn btn-primary btn-block" id="btnQuickAddSidebar" title="Shortcut: Press C">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+          <span>Add Lead</span>
+          <kbd class="sidebar-kbd">C</kbd>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-group">
+          <span class="nav-group-label">Pipeline</span>
+          <a href="#" class="nav-item active" data-view="board">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="5" height="18" rx="1"/><rect x="11" y="3" width="5" height="12" rx="1"/><rect x="19" y="3" width="5" height="15" rx="1"/></svg>
+            <span>Sales Board</span>
+            <span class="badge nav-badge" id="totalActiveLeadsBadge">0</span>
+          </a>
+          <a href="#" class="nav-item" data-view="table">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <span>All Leads (Table)</span>
+          </a>
+          <a href="#" class="nav-item" data-view="followups">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span>Follow-ups</span>
+            <span class="badge nav-badge badge-warning" id="dueFollowupsBadge">0</span>
+          </a>
+        </div>
+
+        <div class="nav-group">
+          <span class="nav-group-label">Performance</span>
+          <a href="#" class="nav-item" data-view="review">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+            <span>Weekly Review</span>
+          </a>
+          <a href="#" class="nav-item" data-view="lost">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+            <span>Lost Deals Archive</span>
+          </a>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-profile">
+          <div class="avatar avatar-sm">NS</div>
+          <div class="user-meta">
+            <span class="user-name">Nirbhay S.</span>
+            <span class="user-role">Founder Workspace</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Container -->
+    <main class="main-content">
+      
+      <!-- Top Fixed Header -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="btn-icon" id="btnToggleSidebar" title="Toggle Sidebar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          
+          <div class="view-title-group">
+            <h1 class="view-title" id="pageTitle">Sales Board</h1>
+            <span class="pipeline-metric-summary" id="pipelineSummaryMetric">
+              <span class="metric-val" id="summaryDealCount">0 deals</span> · 
+              <span class="metric-val" id="summaryDealValue">₹0</span> active pipeline
+            </span>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <!-- Quick Search -->
+          <div class="search-box">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="globalSearchInput" placeholder="Search leads, companies, values... (Press /)" autocomplete="off">
+            <kbd class="kbd-hint">/</kbd>
+          </div>
+
+          <!-- View Switcher -->
+          <div class="segmented-control">
+            <button class="segment-btn active" data-view-target="board" title="Board View">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="5" height="18" rx="1"/><rect x="11" y="3" width="5" height="12" rx="1"/><rect x="19" y="3" width="5" height="15" rx="1"/></svg>
+              <span>Board</span>
+            </button>
+            <button class="segment-btn" data-view-target="table" title="Table View">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+              <span>Table</span>
+            </button>
+          </div>
+
+          <!-- Primary Add Lead Button -->
+          <button class="btn btn-primary" id="btnQuickAddTop">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+            <span>+ Add Lead</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Filter Toolbar / Saved Views -->
+      <section class="toolbar">
+        <div class="saved-views-group" id="savedViewsGroup">
+          <button class="pill-btn active" data-filter="all">All Active</button>
+          <button class="pill-btn" data-filter="needs-attention">
+            <span class="indicator-dot dot-warning"></span>
+            Needs Attention
+            <span class="chip-count" id="attentionCount">0</span>
+          </button>
+          <button class="pill-btn" data-filter="waiting-client">
+            Waiting for Client
+            <span class="chip-count" id="waitingCount">0</span>
+          </button>
+          <button class="pill-btn" data-filter="hot-leads">
+            🔥 Hot Deals
+            <span class="chip-count" id="hotCount">0</span>
+          </button>
+          <button class="pill-btn" data-filter="overdue">
+            <span class="indicator-dot dot-danger"></span>
+            Overdue
+            <span class="chip-count" id="overdueCount">0</span>
+          </button>
+        </div>
+
+        <div class="toolbar-extras">
+          <span class="text-muted text-xs" id="activeFilterSummary">Showing all active leads</span>
+          <button class="btn-ghost btn-sm" id="btnResetFilters" style="display: none;">Clear Filter</button>
+        </div>
+      </section>
+
+      <!-- Alert / Disciplinary Banner for Next Action Discipline -->
+      <div class="action-alert-banner" id="actionAlertBanner" style="display: none;">
+        <div class="alert-content">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <span id="actionAlertText">Attention: Some leads require next actions</span>
+        </div>
+        <button class="btn-link" id="btnResolveAlertAction">View Leads</button>
+      </div>
+
+      <!-- VIEW 1: KANBAN BOARD (Main Execution Screen) -->
+      <div class="view-panel active" id="viewBoard">
+        <div class="board-canvas" id="boardCanvas">
+          
+          <!-- Column 1: NEW -->
+          <div class="board-column" data-stage="NEW">
+            <div class="column-header">
+              <div class="col-title-wrap">
+                <span class="stage-tag stage-new">NEW</span>
+                <span class="col-count" id="count-NEW">0</span>
+              </div>
+              <div class="col-value" id="val-NEW">₹0</div>
+            </div>
+            <div class="cards-list" data-stage="NEW" id="list-NEW"></div>
+          </div>
+
+          <!-- Column 2: CONTACTED -->
+          <div class="board-column" data-stage="CONTACTED">
+            <div class="column-header">
+              <div class="col-title-wrap">
+                <span class="stage-tag stage-contacted">CONTACTED</span>
+                <span class="col-count" id="count-CONTACTED">0</span>
+              </div>
+              <div class="col-value" id="val-CONTACTED">₹0</div>
+            </div>
+            <div class="cards-list" data-stage="CONTACTED" id="list-CONTACTED"></div>
+          </div>
+
+          <!-- Column 3: REPLIED -->
+          <div class="board-column" data-stage="REPLIED">
+            <div class="column-header">
+              <div class="col-title-wrap">
+                <span class="stage-tag stage-replied">REPLIED</span>
+                <span class="col-count" id="count-REPLIED">0</span>
+              </div>
+              <div class="col-value" id="val-REPLIED">₹0</div>
+            </div>
+            <div class="cards-list" data-stage="REPLIED" id="list-REPLIED"></div>
+          </div>
+
+          <!-- Column 4: QUALIFIED -->
+          <div class="board-column" data-stage="QUALIFIED">
+            <div class="column-header">
+              <div class="col-title-wrap">
+                <span class="stage-tag stage-qualified">QUALIFIED</span>
+                <span class="col-count" id="count-QUALIFIED">0</span>
+              </div>
+              <div class="col-value" id="val-QUALIFIED">₹0</div>
+            </div>
+            <div class="cards-list" data-stage="QUALIFIED" id="list-QUALIFIED"></div>
+          </div>
+
+          <!-- Column 5: PROPOSAL -->
+          <div class="board-column" data-stage="PROPOSAL">
+            <div class="column-header">
+              <div class="col-title-wrap">
+                <span class="stage-tag stage-proposal">PROPOSAL</span>
+                <span class="col-count" id="count-PROPOSAL">0</span>
+              </div>
+              <div class="col-value" id="val-PROPOSAL">₹0</div>
+            </div>
+            <div class="cards-list" data-stage="PROPOSAL" id="list-PROPOSAL"></div>
+          </div>
+
+          <!-- Column 6: NEGOTIATION -->
+          <div class="board-column" data-stage="NEGOTIATION">
+            <div class="column-header">
+              <div class="col-title-wrap">
+                <span class="stage-tag stage-negotiation">NEGOTIATION</span>
+                <span class="col-count" id="count-NEGOTIATION">0</span>
+              </div>
+              <div class="col-value" id="val-NEGOTIATION">₹0</div>
+            </div>
+            <div class="cards-list" data-stage="NEGOTIATION" id="list-NEGOTIATION"></div>
+          </div>
+
+          <!-- Column 7: WON -->
+          <div class="board-column" data-stage="WON">
+            <div class="column-header">
+              <div class="col-title-wrap">
+                <span class="stage-tag stage-won">WON</span>
+                <span class="col-count" id="count-WON">0</span>
+              </div>
+              <div class="col-value" id="val-WON">₹0</div>
+            </div>
+            <div class="cards-list" data-stage="WON" id="list-WON"></div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- VIEW 2: DENSE TABLE VIEW -->
+      <div class="view-panel" id="viewTable">
+        <div class="table-container">
+          <table class="leads-table" id="leadsTable">
+            <thead>
+              <tr>
+                <th>Lead / Contact</th>
+                <th>Company</th>
+                <th>Project & Value</th>
+                <th>Stage</th>
+                <th>Last Activity</th>
+                <th>Next Action</th>
+                <th>Due Date</th>
+                <th class="text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="leadsTableBody">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- VIEW 3: FOLLOW-UPS AGENDA VIEW -->
+      <div class="view-panel" id="viewFollowups">
+        <div class="followups-layout">
+          <div class="followups-column">
+            <div class="followup-group-header group-danger">
+              <span>Overdue Follow-ups</span>
+              <span class="badge badge-danger" id="agendaOverdueCount">0</span>
+            </div>
+            <div class="followup-items-list" id="agendaOverdueList"></div>
+          </div>
+
+          <div class="followups-column">
+            <div class="followup-group-header group-warning">
+              <span>Today's Actions</span>
+              <span class="badge badge-warning" id="agendaTodayCount">0</span>
+            </div>
+            <div class="followup-items-list" id="agendaTodayList"></div>
+          </div>
+
+          <div class="followups-column">
+            <div class="followup-group-header group-neutral">
+              <span>Upcoming Actions</span>
+              <span class="badge" id="agendaUpcomingCount">0</span>
+            </div>
+            <div class="followup-items-list" id="agendaUpcomingList"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW 4: WEEKLY SALES REVIEW / EXECUTION SUMMARY -->
+      <div class="view-panel" id="viewReview">
+        <div class="review-page-container">
+          <div class="review-card-header">
+            <h2>Weekly Sales Performance</h2>
+            <p class="text-muted">High-signal execution report based on current pipeline momentum.</p>
+          </div>
+          
+          <div class="metrics-grid" id="reviewMetricsGrid">
+            <!-- Dynamically populated stats -->
+          </div>
+
+          <div class="review-insights-panel">
+            <h3>Pipeline Health & Bottlenecks</h3>
+            <div class="insights-list" id="reviewInsightsList"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW 5: LOST DEALS ARCHIVE -->
+      <div class="view-panel" id="viewLost">
+        <div class="table-container">
+          <div class="archive-header-row">
+            <div>
+              <h2>Archived / Lost Deals</h2>
+              <p class="text-muted text-sm">Review closed deals, lost reasons, and lessons learned.</p>
+            </div>
+          </div>
+          <table class="leads-table">
+            <thead>
+              <tr>
+                <th>Lead / Contact</th>
+                <th>Company</th>
+                <th>Project & Value</th>
+                <th>Reason Lost</th>
+                <th>Outcome Note</th>
+                <th>Archived Date</th>
+                <th class="text-right">Reopen</th>
+              </tr>
+            </thead>
+            <tbody id="lostTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- RIGHT-SIDE CONTEXT DRAWER (440px - 480px width) -->
+    <div class="drawer-overlay" id="drawerOverlay"></div>
+    <aside class="lead-drawer" id="leadDrawer">
+      
+      <!-- Drawer Top Bar -->
+      <div class="drawer-topbar">
+        <div class="drawer-lead-identity">
+          <div class="avatar avatar-md" id="drawerAvatar">RS</div>
+          <div>
+            <h2 class="drawer-lead-name" id="drawerLeadName">Rohit Sharma</h2>
+            <div class="drawer-lead-sub">
+              <span id="drawerLeadRoleCompany">Founder @ Shopino</span> · 
+              <span class="source-tag" id="drawerLeadSource">LinkedIn</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="drawer-top-actions">
+          <button class="btn-icon btn-sm" id="btnCloseDrawer" title="Close Drawer (Esc)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Contact Bar -->
+      <div class="drawer-quick-contacts">
+        <a href="#" class="contact-pill" id="drawerContactLink" target="_blank" rel="noopener">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg>
+          <span id="drawerContactLabel">LinkedIn</span>
+        </a>
+        <button class="contact-pill" id="btnLogCallContact">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          <span>Log Call</span>
+        </button>
+        <button class="contact-pill" id="btnLogMessageContact">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span>Log Message</span>
+        </button>
+      </div>
+
+      <!-- Interactive Stage Stepper -->
+      <div class="drawer-stepper-wrap">
+        <div class="stepper-label-row">
+          <span class="meta-label">Current Stage</span>
+          <select id="drawerStageSelect" class="stage-dropdown-select">
+            <option value="NEW">1. NEW</option>
+            <option value="CONTACTED">2. CONTACTED</option>
+            <option value="REPLIED">3. REPLIED</option>
+            <option value="QUALIFIED">4. QUALIFIED</option>
+            <option value="PROPOSAL">5. PROPOSAL</option>
+            <option value="NEGOTIATION">6. NEGOTIATION</option>
+            <option value="WON">7. WON</option>
+          </select>
+        </div>
+        <div class="stepper-track" id="drawerStageTrack">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Drawer Content Scroll Area -->
+      <div class="drawer-scroll-body">
+
+        <!-- HIGHEST PRIORITY: NEXT ACTION HERO CARD -->
+        <section class="priority-action-box" id="priorityActionSection">
+          <div class="action-box-header">
+            <span class="meta-label">Next Action (Mandatory)</span>
+            <span class="action-due-pill" id="drawerActionDuePill">Tomorrow · 4:00 PM</span>
+          </div>
+
+          <div class="action-box-content">
+            <div class="action-title" id="drawerActionTitle">Schedule discovery call</div>
+            <div class="action-owner-tag" id="drawerActionOwner">Owner: Nirbhay · You</div>
+          </div>
+
+          <div class="action-box-footer">
+            <button class="btn btn-sm btn-primary-outline" id="btnMarkActionDone">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Mark Done</span>
+            </button>
+            <button class="btn btn-sm btn-ghost" id="btnEditNextAction">Edit Action</button>
+          </div>
+
+          <!-- Inline Quick Sheet for Action Completion -->
+          <div class="action-completion-sheet" id="actionCompletionSheet" style="display: none;">
+            <div class="completion-sheet-title">What happened?</div>
+            <div class="outcome-chips-row" id="outcomeChipsRow">
+              <button type="button" class="outcome-chip selected" data-outcome="Client replied">Client replied</button>
+              <button type="button" class="outcome-chip" data-outcome="Call completed">Call completed</button>
+              <button type="button" class="outcome-chip" data-outcome="Interested">Interested</button>
+              <button type="button" class="outcome-chip" data-outcome="Need more time">Need more time</button>
+              <button type="button" class="outcome-chip" data-outcome="No response">No response</button>
+            </div>
+            <div class="form-group mb-2">
+              <input type="text" class="input input-sm" id="actionResultNote" placeholder="Key takeaway or summary note...">
+            </div>
+            <div class="form-group mb-2">
+              <label class="form-label-xs">Next Action Required</label>
+              <input type="text" class="input input-sm" id="sheetNewNextAction" placeholder="e.g. Send revised proposal">
+            </div>
+            <div class="form-group mb-2">
+              <label class="form-label-xs">Next Due Date</label>
+              <input type="date" class="input input-sm" id="sheetNewDueDate">
+            </div>
+            <div class="sheet-actions">
+              <button class="btn btn-sm btn-primary" id="btnSaveCompletedAction">Complete & Update</button>
+              <button class="btn btn-sm btn-ghost" id="btnCancelCompleteSheet">Cancel</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Project & Financial Scope Summary -->
+        <section class="drawer-project-box">
+          <div class="box-title-row">
+            <span class="meta-label">Project & Pricing Scope</span>
+            <button class="btn-link text-xs" id="btnEditProjectScope">Edit</button>
+          </div>
+
+          <div class="project-scope-grid">
+            <div class="scope-cell">
+              <span class="cell-label">Project</span>
+              <span class="cell-value" id="drawerProjectName">Website Redesign</span>
+            </div>
+            <div class="scope-cell">
+              <span class="cell-label">Estimated Value</span>
+              <span class="cell-value font-semibold text-primary" id="drawerProjectValue">₹1,50,000</span>
+            </div>
+            <div class="scope-cell">
+              <span class="cell-label">Quoted</span>
+              <span class="cell-value" id="drawerQuotedValue">₹1,40,000</span>
+            </div>
+            <div class="scope-cell">
+              <span class="cell-label">Client Budget</span>
+              <span class="cell-value" id="drawerClientBudget">₹1,20,000 - ₹1,50,000</span>
+            </div>
+          </div>
+
+          <div class="scope-notes-text" id="drawerProjectRequirement">
+            Modern e-commerce landing + product showcase. Launch deadline in 4 weeks.
+          </div>
+        </section>
+
+        <!-- Tabs for Context: Timeline vs Notes -->
+        <div class="drawer-tabs-header">
+          <button class="tab-btn active" data-tab="timeline">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span>Activity Timeline</span>
+          </button>
+          <button class="tab-btn" data-tab="notes">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <span>Notes</span>
+          </button>
+        </div>
+
+        <!-- Tab 1: Activity Timeline & Fast Composer -->
+        <div class="tab-content active" id="tabTimeline">
+          
+          <!-- Activity Composer (Fast logging) -->
+          <div class="activity-composer">
+            <div class="composer-type-selector">
+              <button class="composer-chip active" data-type="message">↗ Message</button>
+              <button class="composer-chip" data-type="call">☎ Call</button>
+              <button class="composer-chip" data-type="meeting">📅 Meeting</button>
+              <button class="composer-chip" data-type="note">📝 Note</button>
+            </div>
+            <div class="composer-input-wrap">
+              <textarea class="textarea composer-textarea" id="composerNoteInput" rows="2" placeholder="Log what happened (e.g. Sent connection note, discussed timeline)..."></textarea>
+              <div class="composer-footer">
+                <div class="composer-flags">
+                  <label class="composer-checkbox-label">
+                    <input type="checkbox" id="composerAdvanceStage"> Advance Stage
+                  </label>
+                </div>
+                <button class="btn btn-sm btn-primary" id="btnLogActivitySubmit">Log Activity</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Chronological Timeline Items -->
+          <div class="timeline-container" id="drawerTimelineList">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+
+        <!-- Tab 2: Plain Notes -->
+        <div class="tab-content" id="tabNotes">
+          <div class="notes-panel">
+            <textarea class="textarea notes-textarea" id="drawerGeneralNotes" rows="8" placeholder="Keep unstructured context, preferences, deal nuances here..."></textarea>
+            <div class="text-right mt-2">
+              <button class="btn btn-sm btn-primary" id="btnSaveLeadNotes">Save Notes</button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Drawer Footer Actions -->
+      <div class="drawer-footer">
+        <button class="btn btn-sm btn-danger-ghost" id="btnMarkDealLost">Move to Lost</button>
+        <button class="btn btn-sm btn-success" id="btnMarkDealWon">Mark as Won ✓</button>
+      </div>
+
+    </aside>
+
+    <!-- MODAL 1: Quick Add Lead (20-Second Data Entry) -->
+    <div class="modal-backdrop" id="modalAddLead">
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <h3>Create New Lead</h3>
+          <button class="btn-icon btn-sm btn-close-modal" data-modal="modalAddLead">&times;</button>
+        </div>
+        <form id="formAddLead">
+          <div class="modal-body">
+            <div class="form-group mb-3">
+              <label class="form-label" for="addLeadName">Lead / Prospect Name *</label>
+              <input type="text" class="input" id="addLeadName" placeholder="e.g. Rohit Sharma" required>
+            </div>
+
+            <div class="form-row mb-3">
+              <div class="form-col">
+                <label class="form-label" for="addLeadCompany">Company / Organization *</label>
+                <input type="text" class="input" id="addLeadCompany" placeholder="e.g. Shopino" required>
+              </div>
+              <div class="form-col">
+                <label class="form-label" for="addLeadRole">Role / Title</label>
+                <input type="text" class="input" id="addLeadRole" placeholder="e.g. Founder / CEO">
+              </div>
+            </div>
+
+            <div class="form-row mb-3">
+              <div class="form-col">
+                <label class="form-label" for="addLeadProject">What are they looking for?</label>
+                <input type="text" class="input" id="addLeadProject" placeholder="e.g. Website Redesign">
+              </div>
+              <div class="form-col">
+                <label class="form-label" for="addLeadValue">Estimated Value (₹)</label>
+                <input type="number" class="input" id="addLeadValue" placeholder="150000" step="5000">
+              </div>
+            </div>
+
+            <div class="form-row mb-3">
+              <div class="form-col">
+                <label class="form-label" for="addLeadContact">Contact Link / Profile</label>
+                <input type="url" class="input" id="addLeadContact" placeholder="https://linkedin.com/in/prospect">
+              </div>
+              <div class="form-col">
+                <label class="form-label" for="addLeadSource">Source</label>
+                <select class="select" id="addLeadSource">
+                  <option value="LinkedIn" selected>LinkedIn</option>
+                  <option value="Referral">Referral</option>
+                  <option value="Website">Website</option>
+                  <option value="Cold Outreach">Cold Outreach</option>
+                  <option value="WhatsApp">WhatsApp</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group mb-3">
+              <label class="form-label" for="addLeadNextAction">First Next Action</label>
+              <input type="text" class="input" id="addLeadNextAction" placeholder="e.g. Send LinkedIn connection note" value="Send LinkedIn connection note">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="addLeadDueDate">Action Due Date</label>
+              <input type="date" class="input" id="addLeadDueDate">
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-ghost btn-close-modal" data-modal="modalAddLead">Cancel</button>
+            <button type="submit" class="btn btn-primary">Create Lead</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL 2: Move to Lost (Why Lost prompt) -->
+    <div class="modal-backdrop" id="modalLostReason">
+      <div class="modal-dialog modal-sm">
+        <div class="modal-header">
+          <h3>Mark Deal as Lost</h3>
+          <button class="btn-icon btn-sm btn-close-modal" data-modal="modalLostReason">&times;</button>
+        </div>
+        <form id="formLostReason">
+          <div class="modal-body">
+            <p class="text-sm text-muted mb-3">Select the primary reason this opportunity did not close. This keeps analytics accurate.</p>
+            
+            <div class="lost-reasons-list">
+              <label class="radio-label">
+                <input type="radio" name="lostReason" value="Price" checked>
+                <span>Price / Budget mismatch</span>
+              </label>
+              <label class="radio-label">
+                <input type="radio" name="lostReason" value="Timing">
+                <span>Timing / Postponed</span>
+              </label>
+              <label class="radio-label">
+                <input type="radio" name="lostReason" value="No response">
+                <span>No response / Went cold</span>
+              </label>
+              <label class="radio-label">
+                <input type="radio" name="lostReason" value="Competitor">
+                <span>Chose competitor or in-house</span>
+              </label>
+              <label class="radio-label">
+                <input type="radio" name="lostReason" value="Not interested">
+                <span>Not interested / No genuine need</span>
+              </label>
+              <label class="radio-label">
+                <input type="radio" name="lostReason" value="Wrong fit">
+                <span>Wrong scope or technical fit</span>
+              </label>
+              <label class="radio-label">
+                <input type="radio" name="lostReason" value="Other">
+                <span>Other reason</span>
+              </label>
+            </div>
+
+            <div class="form-group mt-3">
+              <label class="form-label-xs">Additional Context / Note (Optional)</label>
+              <input type="text" class="input input-sm" id="lostReasonNote" placeholder="e.g. Client paused Q3 marketing budgets...">
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-ghost btn-close-modal" data-modal="modalLostReason">Cancel</button>
+            <button type="submit" class="btn btn-danger">Confirm Lost</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL 3: Edit Project Scope -->
+    <div class="modal-backdrop" id="modalEditScope">
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <h3>Edit Project & Pricing Scope</h3>
+          <button class="btn-icon btn-sm btn-close-modal" data-modal="modalEditScope">&times;</button>
+        </div>
+        <form id="formEditScope">
+          <div class="modal-body">
+            <div class="form-group mb-3">
+              <label class="form-label" for="editProjectName">Project Requirement / Title</label>
+              <input type="text" class="input" id="editProjectName" required>
+            </div>
+            <div class="form-row mb-3">
+              <div class="form-col">
+                <label class="form-label" for="editProjectEstimated">Estimated Value (₹)</label>
+                <input type="number" class="input" id="editProjectEstimated">
+              </div>
+              <div class="form-col">
+                <label class="form-label" for="editProjectQuoted">Quoted Price (₹)</label>
+                <input type="number" class="input" id="editProjectQuoted">
+              </div>
+            </div>
+            <div class="form-group mb-3">
+              <label class="form-label" for="editClientBudget">Client Budget Range</label>
+              <input type="text" class="input" id="editClientBudget" placeholder="e.g. ₹1.2L - ₹1.5L">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="editScopeRequirement">Scope Description</label>
+              <textarea class="textarea" id="editScopeRequirement" rows="3"></textarea>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-ghost btn-close-modal" data-modal="modalEditScope">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Scope</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Toast Notifications Hub -->
+    <div class="toast-container" id="toastContainer"></div>
+
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
