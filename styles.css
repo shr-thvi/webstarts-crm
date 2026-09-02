@@ -638,6 +638,28 @@ html, body {
   transform: scale(0.98);
 }
 
+/* SortableJS High-Performance Classes */
+.sortable-ghost {
+  opacity: 0.25 !important;
+  background: #E2E8F0 !important;
+  border: 1.5px dashed #94A3B8 !important;
+  box-shadow: none !important;
+}
+
+.sortable-chosen {
+  cursor: grabbing !important;
+  background: #FFFFFF !important;
+}
+
+.sortable-drag {
+  opacity: 1 !important;
+  cursor: grabbing !important;
+  transform: rotate(1.5deg) scale(1.03) !important;
+  box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.2), 0 8px 10px -6px rgba(15, 23, 42, 0.1) !important;
+  border-color: var(--brand-primary) !important;
+  z-index: 9999 !important;
+}
+
 .card-top {
   display: flex;
   align-items: flex-start;

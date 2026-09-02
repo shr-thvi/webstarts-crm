@@ -527,6 +527,8 @@ function renderBoardView() {
       listEl.appendChild(cardEl);
     });
   });
+
+  initDragAndDrop();
 }
 
 function createBoardLeadCard(lead) {
@@ -609,8 +611,46 @@ function createBoardLeadCard(lead) {
   return card;
 }
 
-// Setup Column Drop Zones with Fluid Placement Placeholder
+// Setup High-Performance Drag and Drop (SortableJS + Native Fallback)
+let sortableInstances = [];
+
 function initDragAndDrop() {
+  if (typeof Sortable !== 'undefined') {
+    // Destroy previous instances if any
+    sortableInstances.forEach(inst => {
+      try { inst.destroy(); } catch (e) {}
+    });
+    sortableInstances = [];
+
+    document.querySelectorAll('.cards-list').forEach(col => {
+      const stage = col.getAttribute('data-stage');
+      const sortable = new Sortable(col, {
+        group: 'samyoj-kanban',
+        animation: 180,
+        ghostClass: 'sortable-ghost',
+        chosenClass: 'sortable-chosen',
+        dragClass: 'sortable-drag',
+        fallbackOnBody: true,
+        swapThreshold: 0.65,
+        delay: 0,
+        filter: '.card-kebab-btn',
+        preventOnFilter: false,
+        onEnd: function (evt) {
+          const itemEl = evt.item;
+          const leadId = itemEl.getAttribute('data-id');
+          const targetStage = evt.to.getAttribute('data-stage');
+
+          if (leadId && targetStage) {
+            moveLeadToStage(leadId, targetStage);
+          }
+        }
+      });
+      sortableInstances.push(sortable);
+    });
+    return;
+  }
+
+  // Native HTML5 Fallback
   document.querySelectorAll('.cards-list').forEach(col => {
     col.addEventListener('dragover', (e) => {
       e.preventDefault();
