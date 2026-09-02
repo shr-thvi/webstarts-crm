@@ -2215,21 +2215,28 @@ function setupActivityComposer() {
   });
 
   // Save plain notes
-  document.getElementById('btnSaveLeadNotes').addEventListener('click', () => {
-    if (!state.selectedLeadId) return;
-    const lead = state.leads.find(l => l.id === state.selectedLeadId);
-    if (!lead) return;
+  const btnSaveNotes = document.getElementById('btnSaveLeadNotes');
+  if (btnSaveNotes) {
+    btnSaveNotes.addEventListener('click', () => {
+      if (!state.selectedLeadId) return;
+      const lead = state.leads.find(l => l.id === state.selectedLeadId);
+      if (!lead) return;
 
-    lead.notes = document.getElementById('drawerGeneralNotes').value;
-    saveLeadsToStorage();
-    showToast('Notes saved successfully');
-  });
+      const notesEl = document.getElementById('drawerGeneralNotes');
+      if (notesEl) lead.notes = notesEl.value;
+      saveLeadsToStorage();
+      showToast('Notes saved successfully');
+    });
+  }
 
   // Stage dropdown inside drawer
-  document.getElementById('drawerStageSelect').addEventListener('change', (e) => {
-    if (!state.selectedLeadId) return;
-    moveLeadToStage(state.selectedLeadId, e.target.value);
-  });
+  const drawerStageSelect = document.getElementById('drawerStageSelect');
+  if (drawerStageSelect) {
+    drawerStageSelect.addEventListener('change', (e) => {
+      if (!state.selectedLeadId) return;
+      moveLeadToStage(state.selectedLeadId, e.target.value);
+    });
+  }
 }
 
 // ============================================================================
@@ -2246,153 +2253,184 @@ function setupModals() {
 
   // Add Lead Modal Triggers
   const openAddModal = () => {
-    document.getElementById('formAddLead').reset();
-    document.getElementById('addLeadDueDate').value = getRelativeDateOffset(0); // Today default
+    const formAdd = document.getElementById('formAddLead');
+    if (formAdd) formAdd.reset();
+    const dueDateInput = document.getElementById('addLeadDueDate');
+    if (dueDateInput) dueDateInput.value = getRelativeDateOffset(0); // Today default
     openModal('modalAddLead');
-    setTimeout(() => document.getElementById('addLeadName').focus(), 50);
+    const nameInput = document.getElementById('addLeadName');
+    if (nameInput) setTimeout(() => nameInput.focus(), 50);
   };
 
-  document.getElementById('btnQuickAddSidebar').addEventListener('click', openAddModal);
-  document.getElementById('btnQuickAddTop').addEventListener('click', openAddModal);
+  const btnAddSidebar = document.getElementById('btnQuickAddSidebar');
+  if (btnAddSidebar) btnAddSidebar.addEventListener('click', openAddModal);
+
+  const btnAddTop = document.getElementById('btnQuickAddTop');
+  if (btnAddTop) btnAddTop.addEventListener('click', openAddModal);
 
   // Form Add Lead Submit
-  document.getElementById('formAddLead').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const name = document.getElementById('addLeadName').value.trim();
-    const company = document.getElementById('addLeadCompany').value.trim();
-    const role = document.getElementById('addLeadRole').value.trim() || 'Founder / Lead';
-    const project = document.getElementById('addLeadProject').value.trim() || 'New Requirement';
-    const value = Number(document.getElementById('addLeadValue').value) || 100000;
-    const contactUrl = document.getElementById('addLeadContact').value.trim() || 'https://linkedin.com';
-    const source = document.getElementById('addLeadSource').value;
-    const nextActionTitle = document.getElementById('addLeadNextAction').value.trim() || 'Initial contact outreach';
-    const dueDate = document.getElementById('addLeadDueDate').value || getRelativeDateOffset(0);
+  const formAddLead = document.getElementById('formAddLead');
+  if (formAddLead) {
+    formAddLead.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = (document.getElementById('addLeadName')?.value || '').trim();
+      const company = (document.getElementById('addLeadCompany')?.value || '').trim();
+      const role = (document.getElementById('addLeadRole')?.value || '').trim() || 'Founder / Lead';
+      const project = (document.getElementById('addLeadProject')?.value || '').trim() || 'New Requirement';
+      const value = Number(document.getElementById('addLeadValue')?.value) || 100000;
+      const contactUrl = (document.getElementById('addLeadContact')?.value || '').trim() || 'https://linkedin.com';
+      const source = document.getElementById('addLeadSource')?.value || 'LinkedIn';
+      const nextActionTitle = (document.getElementById('addLeadNextAction')?.value || '').trim() || 'Initial contact outreach';
+      const dueDate = document.getElementById('addLeadDueDate')?.value || getRelativeDateOffset(0);
 
-    const newLead = {
-      id: 'lead-' + Date.now(),
-      name,
-      company,
-      role,
-      project,
-      value,
-      quotedValue: value,
-      clientBudget: formatCurrency(value),
-      requirement: project,
-      source,
-      stage: 'NEW',
-      isHot: false,
-      contactUrl,
-      lastActivity: {
-        type: 'note',
-        text: 'Lead created in system',
-        timestamp: new Date().toISOString()
-      },
-      nextAction: {
-        title: nextActionTitle,
-        dueDate: dueDate,
-        owner: 'Nirbhay'
-      },
-      timeline: [
-        {
-          id: 't-' + Date.now(),
+      const newLead = {
+        id: 'lead-' + Date.now(),
+        name,
+        company,
+        role,
+        project,
+        value,
+        quotedValue: value,
+        clientBudget: formatCurrency(value),
+        requirement: project,
+        source,
+        stage: 'NEW',
+        isHot: false,
+        contactUrl,
+        lastActivity: {
           type: 'note',
-          title: 'Lead created',
-          note: `Added via Quick Add. Source: ${source}.`,
+          text: 'Lead created in system',
           timestamp: new Date().toISOString()
-        }
-      ],
-      notes: '',
-      createdAt: new Date().toISOString()
-    };
+        },
+        nextAction: {
+          title: nextActionTitle,
+          dueDate: dueDate,
+          owner: 'Nirbhay'
+        },
+        timeline: [
+          {
+            id: 't-' + Date.now(),
+            type: 'note',
+            title: 'Lead created',
+            note: `Added via Quick Add. Source: ${source}.`,
+            timestamp: new Date().toISOString()
+          }
+        ],
+        notes: '',
+        createdAt: new Date().toISOString()
+      };
 
-    state.leads.unshift(newLead);
-    saveLeadsToStorage();
-    closeModal('modalAddLead');
-    renderApp();
-    showToast(`Lead created for ${name}! Card placed in NEW stage.`);
-  });
+      state.leads.unshift(newLead);
+      saveLeadsToStorage();
+      closeModal('modalAddLead');
+      renderApp();
+      showToast(`Lead created for ${name}! Card placed in NEW stage.`);
+    });
+  }
 
   // Mark Won Button
-  document.getElementById('btnMarkDealWon').addEventListener('click', () => {
-    if (!state.selectedLeadId) return;
-    moveLeadToStage(state.selectedLeadId, 'WON');
-    showToast(`🎉 Congratulations! Deal marked as WON!`, '🏆');
-  });
+  const btnWon = document.getElementById('btnMarkDealWon');
+  if (btnWon) {
+    btnWon.addEventListener('click', () => {
+      if (!state.selectedLeadId) return;
+      moveLeadToStage(state.selectedLeadId, 'WON');
+      showToast(`🎉 Congratulations! Deal marked as WON!`, '🏆');
+    });
+  }
 
   // Mark Lost Button -> Opens Lost Reason Modal
-  document.getElementById('btnMarkDealLost').addEventListener('click', () => {
-    if (!state.selectedLeadId) return;
-    document.getElementById('formLostReason').reset();
-    openModal('modalLostReason');
-  });
+  const btnLost = document.getElementById('btnMarkDealLost');
+  if (btnLost) {
+    btnLost.addEventListener('click', () => {
+      if (!state.selectedLeadId) return;
+      const formLost = document.getElementById('formLostReason');
+      if (formLost) formLost.reset();
+      openModal('modalLostReason');
+    });
+  }
 
   // Form Lost Reason Submit
-  document.getElementById('formLostReason').addEventListener('submit', (e) => {
-    e.preventDefault();
-    if (!state.selectedLeadId) return;
-    const lead = state.leads.find(l => l.id === state.selectedLeadId);
-    if (!lead) return;
+  const formLostReason = document.getElementById('formLostReason');
+  if (formLostReason) {
+    formLostReason.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!state.selectedLeadId) return;
+      const lead = state.leads.find(l => l.id === state.selectedLeadId);
+      if (!lead) return;
 
-    const reasonEl = document.querySelector('input[name="lostReason"]:checked');
-    const reason = reasonEl ? reasonEl.value : 'Other';
-    const note = document.getElementById('lostReasonNote').value.trim();
+      const reasonEl = document.querySelector('input[name="lostReason"]:checked');
+      const reason = reasonEl ? reasonEl.value : 'Other';
+      const note = (document.getElementById('lostReasonNote')?.value || '').trim();
 
-    lead.stage = 'LOST';
-    lead.lostReason = reason;
-    lead.lostNote = note;
-    lead.lastActivity = {
-      type: 'deal',
-      text: `Deal closed lost (${reason})`,
-      timestamp: new Date().toISOString()
-    };
-    lead.timeline.unshift({
-      id: 't-' + Date.now(),
-      type: 'deal',
-      title: `Deal marked as Lost: ${reason}`,
-      note: note || 'Moved to archive.',
-      timestamp: new Date().toISOString()
+      lead.stage = 'LOST';
+      lead.lostReason = reason;
+      lead.lostNote = note;
+      lead.lastActivity = {
+        type: 'deal',
+        text: `Deal closed lost (${reason})`,
+        timestamp: new Date().toISOString()
+      };
+      lead.timeline.unshift({
+        id: 't-' + Date.now(),
+        type: 'deal',
+        title: `Deal marked as Lost: ${reason}`,
+        note: note || 'Moved to archive.',
+        timestamp: new Date().toISOString()
+      });
+
+      saveLeadsToStorage();
+      closeModal('modalLostReason');
+      closeLeadDrawer();
+      renderApp();
+      showToast(`Deal moved to Lost Archive (${reason})`);
     });
+  }
 
-    saveLeadsToStorage();
-    closeModal('modalLostReason');
-    closeLeadDrawer();
-    renderApp();
-    showToast(`Deal moved to Lost Archive (${reason})`);
-  });
+  // Edit Project Scope Modal Button
+  const btnEditScope = document.getElementById('btnEditProjectScope');
+  if (btnEditScope) {
+    btnEditScope.addEventListener('click', () => {
+      if (!state.selectedLeadId) return;
+      const lead = state.leads.find(l => l.id === state.selectedLeadId);
+      if (!lead) return;
 
-  // Edit Project Scope Modal
-  document.getElementById('btnEditProjectScope').addEventListener('click', () => {
-    if (!state.selectedLeadId) return;
-    const lead = state.leads.find(l => l.id === state.selectedLeadId);
-    if (!lead) return;
+      const editName = document.getElementById('editProjectName');
+      const editEst = document.getElementById('editProjectEstimated');
+      const editQuote = document.getElementById('editProjectQuoted');
+      const editBudget = document.getElementById('editClientBudget');
+      const editReq = document.getElementById('editScopeRequirement');
 
-    document.getElementById('editProjectName').value = lead.project || '';
-    document.getElementById('editProjectEstimated').value = lead.value || '';
-    document.getElementById('editProjectQuoted').value = lead.quotedValue || '';
-    document.getElementById('editClientBudget').value = lead.clientBudget || '';
-    document.getElementById('editScopeRequirement').value = lead.requirement || '';
+      if (editName) editName.value = lead.project || '';
+      if (editEst) editEst.value = lead.value || '';
+      if (editQuote) editQuote.value = lead.quotedValue || '';
+      if (editBudget) editBudget.value = lead.clientBudget || '';
+      if (editReq) editReq.value = lead.requirement || '';
 
-    openModal('modalEditScope');
-  });
+      openModal('modalEditScope');
+    });
+  }
 
-  document.getElementById('formEditScope').addEventListener('submit', (e) => {
-    e.preventDefault();
-    if (!state.selectedLeadId) return;
-    const lead = state.leads.find(l => l.id === state.selectedLeadId);
-    if (!lead) return;
+  const formEditScope = document.getElementById('formEditScope');
+  if (formEditScope) {
+    formEditScope.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!state.selectedLeadId) return;
+      const lead = state.leads.find(l => l.id === state.selectedLeadId);
+      if (!lead) return;
 
-    lead.project = document.getElementById('editProjectName').value.trim();
-    lead.value = Number(document.getElementById('editProjectEstimated').value) || 0;
-    lead.quotedValue = Number(document.getElementById('editProjectQuoted').value) || 0;
-    lead.clientBudget = document.getElementById('editClientBudget').value.trim();
-    lead.requirement = document.getElementById('editScopeRequirement').value.trim();
+      lead.project = (document.getElementById('editProjectName')?.value || '').trim();
+      lead.value = Number(document.getElementById('editProjectEstimated')?.value) || 0;
+      lead.quotedValue = Number(document.getElementById('editProjectQuoted')?.value) || 0;
+      lead.clientBudget = (document.getElementById('editClientBudget')?.value || '').trim();
+      lead.requirement = (document.getElementById('editScopeRequirement')?.value || '').trim();
 
-    saveLeadsToStorage();
-    closeModal('modalEditScope');
-    updateDrawerUI(lead);
-    renderApp();
-    showToast('Project scope updated!');
-  });
+      saveLeadsToStorage();
+      closeModal('modalEditScope');
+      updateDrawerUI(lead);
+      renderApp();
+      showToast('Project scope updated!');
+    });
+  }
 }
 
 function openModal(id) {
@@ -2446,32 +2484,45 @@ function setupEventListeners() {
     });
   });
 
-  document.getElementById('btnResetFilters').addEventListener('click', () => {
-    state.activeFilter = 'all';
-    document.querySelectorAll('.pill-btn').forEach(p => p.classList.remove('active'));
-    document.querySelector('.pill-btn[data-filter="all"]').classList.add('active');
-    document.getElementById('btnResetFilters').style.display = 'none';
-    renderApp();
-  });
+  const btnResetFilters = document.getElementById('btnResetFilters');
+  if (btnResetFilters) {
+    btnResetFilters.addEventListener('click', () => {
+      state.activeFilter = 'all';
+      document.querySelectorAll('.pill-btn').forEach(p => p.classList.remove('active'));
+      const allPill = document.querySelector('.pill-btn[data-filter="all"]');
+      if (allPill) allPill.classList.add('active');
+      btnResetFilters.style.display = 'none';
+      renderApp();
+    });
+  }
 
   // Search input
   const searchInput = document.getElementById('globalSearchInput');
-  searchInput.addEventListener('input', (e) => {
-    state.searchQuery = e.target.value.trim();
-    renderApp();
-  });
+  if (searchInput) {
+    searchInput.addEventListener('input', (e) => {
+      state.searchQuery = e.target.value.trim();
+      renderApp();
+    });
+  }
 
   // Action alert banner action
-  document.getElementById('btnResolveAlertAction').addEventListener('click', () => {
-    state.activeFilter = 'needs-attention';
-    document.querySelectorAll('.pill-btn').forEach(p => p.classList.remove('active'));
-    document.querySelector('.pill-btn[data-filter="needs-attention"]').classList.add('active');
-    renderApp();
-  });
+  const btnResolveAlert = document.getElementById('btnResolveAlertAction');
+  if (btnResolveAlert) {
+    btnResolveAlert.addEventListener('click', () => {
+      state.activeFilter = 'needs-attention';
+      document.querySelectorAll('.pill-btn').forEach(p => p.classList.remove('active'));
+      const alertPill = document.querySelector('.pill-btn[data-filter="needs-attention"]');
+      if (alertPill) alertPill.classList.add('active');
+      renderApp();
+    });
+  }
 
   // Drawer Overlay & Close Button
-  document.getElementById('btnCloseDrawer').addEventListener('click', closeLeadDrawer);
-  document.getElementById('drawerOverlay').addEventListener('click', closeLeadDrawer);
+  const btnCloseDrawerEl = document.getElementById('btnCloseDrawer');
+  if (btnCloseDrawerEl) btnCloseDrawerEl.addEventListener('click', closeLeadDrawer);
+  
+  const drawerOverlayEl = document.getElementById('drawerOverlay');
+  if (drawerOverlayEl) drawerOverlayEl.addEventListener('click', closeLeadDrawer);
 
   // Drawer Tabs switching
   document.querySelectorAll('.drawer-tabs-header .tab-btn').forEach(tab => {
@@ -2481,15 +2532,18 @@ function setupEventListeners() {
 
       tab.classList.add('active');
       const target = tab.getAttribute('data-tab');
-      if (target === 'timeline') document.getElementById('tabTimeline').classList.add('active');
-      if (target === 'notes') document.getElementById('tabNotes').classList.add('active');
+      if (target === 'timeline') document.getElementById('tabTimeline')?.classList.add('active');
+      if (target === 'notes') document.getElementById('tabNotes')?.classList.add('active');
     });
   });
 
   // Toggle Sidebar
-  document.getElementById('btnToggleSidebar').addEventListener('click', () => {
-    document.getElementById('sidebar').classList.toggle('collapsed');
-  });
+  const btnToggleSidebarEl = document.getElementById('btnToggleSidebar');
+  if (btnToggleSidebarEl) {
+    btnToggleSidebarEl.addEventListener('click', () => {
+      document.getElementById('sidebar')?.classList.toggle('collapsed');
+    });
+  }
 
   // Keyboard Shortcuts (C for create, / for search, Esc to close)
   document.addEventListener('keydown', (e) => {
