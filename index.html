@@ -168,6 +168,9 @@
               <option value="overdue">Overdue Actions</option>
             </select>
           </div>
+          <button type="button" class="pill-btn pill-btn-demo" id="btnManageDemoData" title="Manage Sample / Mock Data">
+            <span id="demoBtnLabel">🧪 Sample Data ▾</span>
+          </button>
         </div>
 
         <div class="toolbar-extras">
@@ -1155,6 +1158,49 @@
 
         <div class="modal-footer">
           <button type="button" class="btn btn-ghost btn-close-modal" data-modal="modalManageStage">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Demo / Mock Data Management Modal -->
+    <div class="modal-backdrop" id="modalDemoData">
+      <div class="modal-dialog modal-dialog-md">
+        <div class="modal-header">
+          <div class="modal-title-wrap">
+            <h3 class="modal-title">🧪 Sample Data vs Original Data</h3>
+            <p class="modal-subtitle">Choose whether you want reference mock data or a clean slate for real deals</p>
+          </div>
+          <button type="button" class="btn-icon btn-sm btn-close-modal" data-modal="modalDemoData">&times;</button>
+        </div>
+        
+        <div class="modal-body">
+          <div class="demo-data-status-box mb-3" id="demoDataStatusBox">
+            <!-- Populated dynamically: Shows whether currently showing sample data or clean data -->
+          </div>
+
+          <div class="demo-options-grid">
+            <div class="demo-card-action">
+              <div class="demo-card-icon">🚀</div>
+              <div class="demo-card-info">
+                <h4>Start Fresh (Clear Sample Data)</h4>
+                <p>Wipes sample mock deals and tasks so you can start adding your own real clients and pipeline from scratch.</p>
+              </div>
+              <button type="button" class="btn btn-sm btn-danger" id="btnClearDemoData" style="white-space: nowrap;">Clear Samples</button>
+            </div>
+
+            <div class="demo-card-action">
+              <div class="demo-card-icon">📥</div>
+              <div class="demo-card-info">
+                <h4>Load Sample Data (For Reference)</h4>
+                <p>Populates 30+ realistic deals, client calls, and coding tasks across all pipeline stages to explore the app.</p>
+              </div>
+              <button type="button" class="btn btn-sm btn-primary" id="btnLoadDemoData" style="white-space: nowrap;">Load Samples</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost btn-close-modal" data-modal="modalDemoData">Close</button>
         </div>
       </div>
     </div>

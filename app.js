@@ -1182,14 +1182,108 @@ const state = {
 STAGES = state.stages;
 
 // ============================================================================
-// 3. STORAGE & INITIALIZATION
+// 3. STORAGE & INITIALIZATION (WITH CLEAN SLATE & DEMO MODE SUPPORT)
 // ============================================================================
+function isSampleDataActive() {
+  if (!state.leads || state.leads.length === 0) return false;
+  return state.leads.some(l => l.id === 'lead-101' || l.id === 'lead-109' || l.name === 'Deepika Rao');
+}
+
+function updateDemoDataButtonUI() {
+  const btn = document.getElementById('btnManageDemoData');
+  const label = document.getElementById('demoBtnLabel');
+  const statusBox = document.getElementById('demoDataStatusBox');
+
+  const hasDemo = isSampleDataActive();
+  const leadCount = state.leads ? state.leads.length : 0;
+  const taskCount = state.tasks ? state.tasks.length : 0;
+
+  if (btn && label) {
+    btn.classList.remove('has-demo', 'is-clean');
+    if (hasDemo) {
+      btn.classList.add('has-demo');
+      label.textContent = '🧪 Sample Data (Active) ▾';
+    } else if (leadCount === 0) {
+      btn.classList.add('is-clean');
+      label.textContent = '📥 Load Sample Data ▾';
+    } else {
+      btn.classList.add('is-clean');
+      label.textContent = `✨ Original Data (${leadCount}) ▾`;
+    }
+  }
+
+  if (statusBox) {
+    if (hasDemo) {
+      statusBox.className = 'demo-data-status-box demo-status-active';
+      statusBox.innerHTML = `
+        <span class="indicator-dot dot-warning"></span>
+        <div>
+          <strong>Sample Reference Data Active</strong> (${leadCount} demo deals, ${taskCount} tasks).
+          Clear them anytime to start managing your real pipeline.
+        </div>
+      `;
+    } else if (leadCount === 0) {
+      statusBox.className = 'demo-data-status-box demo-status-clean';
+      statusBox.innerHTML = `
+        <span class="indicator-dot dot-success"></span>
+        <div>
+          <strong>Clean Slate Active</strong> (0 deals). Your pipeline is ready for your original client entries.
+        </div>
+      `;
+    } else {
+      statusBox.className = 'demo-data-status-box demo-status-clean';
+      statusBox.innerHTML = `
+        <span class="indicator-dot dot-success"></span>
+        <div>
+          <strong>Original Data Mode</strong> (${leadCount} active deals). You are working with your own data.
+        </div>
+      `;
+    }
+  }
+}
+
+function clearSampleData() {
+  state.leads = [];
+  state.tasks = [];
+  state.selectedLeadId = null;
+  localStorage.setItem('webstarts_clean_slate', 'true');
+  saveLeadsToStorage();
+  saveTasksToStorage();
+  closeModal('modalDemoData');
+  closeLeadDrawer();
+  renderApp();
+  showToast('Sample data cleared! Ready for your original leads 🚀', '✓');
+}
+
+function loadSampleData() {
+  state.leads = JSON.parse(JSON.stringify(SEED_LEADS));
+  state.tasks = JSON.parse(JSON.stringify(SEED_TASKS));
+  localStorage.removeItem('webstarts_clean_slate');
+  saveLeadsToStorage();
+  saveTasksToStorage();
+  closeModal('modalDemoData');
+  renderApp();
+  showToast('Sample reference data loaded ⚡', '✓');
+}
+
 function loadLeadsFromStorage() {
+  const isCleanSlate = localStorage.getItem('webstarts_clean_slate') === 'true';
+  if (isCleanSlate) {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      } catch (e) {}
+    }
+    return [];
+  }
+
   const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
   if (saved) {
     try {
       const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed) && parsed.length >= 10) {
+      if (Array.isArray(parsed)) {
         return parsed;
       }
     } catch (e) {
@@ -1228,11 +1322,23 @@ function saveStagesToStorage() {
 }
 
 function loadTasksFromStorage() {
+  const isCleanSlate = localStorage.getItem('webstarts_clean_slate') === 'true';
+  if (isCleanSlate) {
+    const saved = localStorage.getItem(STORAGE_KEY_TASKS);
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      } catch (e) {}
+    }
+    return [];
+  }
+
   const saved = localStorage.getItem(STORAGE_KEY_TASKS) || localStorage.getItem(LEGACY_STORAGE_KEY_TASKS);
   if (saved) {
     try {
       const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed) && parsed.length > 0) {
+      if (Array.isArray(parsed)) {
         return parsed.map(t => ({
           ...t,
           category: t.category || (t.title.toLowerCase().includes('call') || t.title.toLowerCase().includes('walkthrough') ? 'call' : (t.title.toLowerCase().includes('figma') || t.title.toLowerCase().includes('contract') || t.title.toLowerCase().includes('sales') ? 'sales' : (t.title.toLowerCase().includes('webhook') || t.title.toLowerCase().includes('postgres') || t.title.toLowerCase().includes('domain') ? 'coding' : 'general'))),
@@ -1370,6 +1476,7 @@ function renderApp() {
   renderReviewView();
   renderLostView();
   checkNextActionAlerts();
+  updateDemoDataButtonUI();
 }
 
 function getFilteredActiveLeads() {
@@ -1499,6 +1606,28 @@ function renderBoardView() {
   if (!boardCanvas) return;
 
   boardCanvas.innerHTML = '';
+
+  if (activeLeads.length === 0) {
+    const banner = document.createElement('div');
+    banner.className = 'board-empty-state-banner';
+    banner.innerHTML = `
+      <div class="empty-icon">🚀</div>
+      <h4>Your Sales Pipeline is Ready for Real Deals!</h4>
+      <p>Clean slate active. Click below to record your first client, or load sample reference data anytime to explore features.</p>
+      <div class="empty-actions">
+        <button type="button" class="btn btn-primary btn-sm" id="btnEmptyAddLead">+ Add First Deal</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnEmptyLoadSample">📥 Load Sample Data (Reference)</button>
+      </div>
+    `;
+    boardCanvas.appendChild(banner);
+
+    banner.querySelector('#btnEmptyAddLead')?.addEventListener('click', () => {
+      openModal('modalAddLead');
+    });
+    banner.querySelector('#btnEmptyLoadSample')?.addEventListener('click', () => {
+      loadSampleData();
+    });
+  }
 
   const stageClassMap = {
     NEW: 'stage-new',
@@ -3618,6 +3747,29 @@ function setupEventListeners() {
       if (extraSelect) extraSelect.value = '';
       btnResetFilters.style.display = 'none';
       renderApp();
+    });
+  }
+
+  // Demo / Sample Data Controls
+  const btnManageDemo = document.getElementById('btnManageDemoData');
+  if (btnManageDemo) {
+    btnManageDemo.addEventListener('click', () => {
+      updateDemoDataButtonUI();
+      openModal('modalDemoData');
+    });
+  }
+
+  const btnClearDemo = document.getElementById('btnClearDemoData');
+  if (btnClearDemo) {
+    btnClearDemo.addEventListener('click', () => {
+      clearSampleData();
+    });
+  }
+
+  const btnLoadDemo = document.getElementById('btnLoadDemoData');
+  if (btnLoadDemo) {
+    btnLoadDemo.addEventListener('click', () => {
+      loadSampleData();
     });
   }
 
