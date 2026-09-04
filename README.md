@@ -1,17 +1,17 @@
 <div align="center">
 
-# ⚡ Samyoj CRM & Sales Workspace
+# ⚡ WebStarts CRM & Sales Workspace
 
 **A lightning-fast, opinionated personal sales pipeline & execution workspace for solo founders, dev agencies, and technical consultants.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-emerald.svg)](LICENSE)
 [![Status: Production Ready](https://img.shields.io/badge/Status-Production%20Ready-blue.svg)](#)
 [![Zero Build Step](https://img.shields.io/badge/Build-Zero%20Config%20%2F%20Vanilla%20ES6+-orange.svg)](#)
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-brightgreen.svg)](https://nir-bhay.github.io/samyoj-crm/)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-brightgreen.svg)](https://nir-bhay.github.io/webstarts-crm/)
 
 *Built because Salesforce and HubSpot are slow, bloated data-entry chores that get abandoned within a week.*
 
-[**Explore Live Demo »**](https://nir-bhay.github.io/samyoj-crm/) · [Key Features](#-key-features) · [Quick Start](#-quick-start) · [Cloud Sync Architecture](#-offline-first--cloud-sync)
+[**Explore Live Demo »**](https://nir-bhay.github.io/webstarts-crm/) · [Key Features](#-key-features) · [Quick Start](#-quick-start) · [Cloud Sync Architecture](#-offline-first--cloud-sync)
 
 </div>
 
@@ -27,7 +27,7 @@ They need:
 3. **Action Discipline**: A deal without a scheduled Next Action is a dead deal.
 4. **Unified Workflow**: Coding tasks, client calls, and proposal follow-ups side-by-side in one place.
 
-**Samyoj** is engineered from scratch around these exact operational realities.
+**WebStarts CRM** is engineered from scratch around these exact operational realities.
 
 ---
 
@@ -66,7 +66,7 @@ They need:
 
 ## ☁️ Offline-First & Cloud Sync
 
-Samyoj operates **100% offline out-of-the-box** using browser `localStorage` with automated state recovery.
+WebStarts CRM operates **100% offline out-of-the-box** using browser `localStorage` with automated state recovery.
 
 ### Optional Supabase Cloud Sync (1-Minute Setup)
 Connect your free Supabase instance without setting up backend servers:
@@ -75,7 +75,7 @@ Connect your free Supabase instance without setting up backend servers:
 3. Run the included SQL schema generator to create the table:
 
 ```sql
-create table if not exists public.samyoj_workspace (
+create table if not exists public.webstarts_workspace (
   id text primary key default 'primary_workspace',
   leads jsonb not null default '[]'::jsonb,
   stages jsonb not null default '[]'::jsonb,
@@ -83,9 +83,9 @@ create table if not exists public.samyoj_workspace (
   updated_at timestamptz not null default now()
 );
 
-alter table public.samyoj_workspace enable row level security;
+alter table public.webstarts_workspace enable row level security;
 create policy "Allow anonymous workspace read/write"
-  on public.samyoj_workspace for all using (true) with check (true);
+  on public.webstarts_workspace for all using (true) with check (true);
 ```
 4. All updates will automatically debounce and sync with the cloud with real-time status indicators.
 
@@ -95,12 +95,12 @@ create policy "Allow anonymous workspace read/write"
 
 ### Option 1: Run Locally (Zero Dependencies)
 
-Since Samyoj uses standard modern web technologies without complex build tooling, you can run it with any static server:
+Since WebStarts CRM uses standard modern web technologies without complex build tooling, you can run it with any static server:
 
 ```bash
 # Clone the repository
-git clone https://github.com/Nir-Bhay/samyoj-crm.git
-cd samyoj-crm
+git clone https://github.com/Nir-Bhay/webstarts-crm.git
+cd webstarts-crm
 
 # Serve using Python 3
 python -m http.server 3000

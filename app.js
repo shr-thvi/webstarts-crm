@@ -1,5 +1,5 @@
 /**
- * SAMYOJ SALES BOARD - CORE APPLICATION
+ * WEBSTARTS CRM - CORE APPLICATION
  * Vanilla JavaScript (ES6+), Zero External Libraries
  * Follows Clean Code, Single Source of Truth, Operator-First Philosophy
  */
@@ -8,7 +8,8 @@
 // 1. CONSTANTS & STAGES CONFIGURATION
 const DEFAULT_STAGES = ['NEW', 'CONTACTED', 'REPLIED', 'QUALIFIED', 'PROPOSAL', 'NEGOTIATION', 'WON'];
 let STAGES = [...DEFAULT_STAGES];
-const STORAGE_KEY = 'samyoj_sales_board_v3';
+const STORAGE_KEY = 'webstarts_crm_leads_v1';
+const LEGACY_STORAGE_KEY = 'samyoj_sales_board_v3';
 
 // Date Offset Utility Helper (defined ahead for seed data)
 function getRelativeDateOffset(daysOffset) {
@@ -1042,8 +1043,10 @@ const SEED_LEADS = [
 ];
 
 // ============================================================================
-const STORAGE_KEY_STAGES = 'samyoj_stages_v2';
-const STORAGE_KEY_TASKS = 'samyoj_tasks_v2';
+const STORAGE_KEY_STAGES = 'webstarts_stages_v1';
+const LEGACY_STORAGE_KEY_STAGES = 'samyoj_stages_v2';
+const STORAGE_KEY_TASKS = 'webstarts_tasks_v1';
+const LEGACY_STORAGE_KEY_TASKS = 'samyoj_tasks_v2';
 
 const SEED_TASKS = [
   {
@@ -1182,7 +1185,7 @@ STAGES = state.stages;
 // 3. STORAGE & INITIALIZATION
 // ============================================================================
 function loadLeadsFromStorage() {
-  const saved = localStorage.getItem(STORAGE_KEY);
+  const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
   if (saved) {
     try {
       const parsed = JSON.parse(saved);
@@ -1203,7 +1206,7 @@ function saveLeadsToStorage() {
 }
 
 function loadStagesFromStorage() {
-  const saved = localStorage.getItem(STORAGE_KEY_STAGES);
+  const saved = localStorage.getItem(STORAGE_KEY_STAGES) || localStorage.getItem(LEGACY_STORAGE_KEY_STAGES);
   if (saved) {
     try {
       const parsed = JSON.parse(saved);
@@ -1225,7 +1228,7 @@ function saveStagesToStorage() {
 }
 
 function loadTasksFromStorage() {
-  const saved = localStorage.getItem(STORAGE_KEY_TASKS);
+  const saved = localStorage.getItem(STORAGE_KEY_TASKS) || localStorage.getItem(LEGACY_STORAGE_KEY_TASKS);
   if (saved) {
     try {
       const parsed = JSON.parse(saved);
@@ -1970,7 +1973,7 @@ function initDragAndDrop() {
 
     document.querySelectorAll('.cards-list').forEach(col => {
       const sortable = new Sortable(col, {
-        group: 'samyoj-kanban',
+        group: 'webstarts-kanban',
         animation: 150,
         ghostClass: 'sortable-ghost',
         chosenClass: 'sortable-chosen',
@@ -2507,7 +2510,7 @@ function initTaskDragAndDrop() {
 
   document.querySelectorAll('.task-cards-list').forEach(list => {
     const sortable = new Sortable(list, {
-      group: 'samyoj-task-kanban',
+      group: 'webstarts-task-kanban',
       animation: 150,
       ghostClass: 'sortable-ghost',
       chosenClass: 'sortable-chosen',
@@ -3964,22 +3967,22 @@ function setupCardContextMenu() {
 // ============================================================================
 // 13.1. CLOUD DATABASE & GIT SYNC ENGINE
 // ============================================================================
-const SUPABASE_SCHEMA_SQL = `-- SAMYOJ SALES BOARD - SUPABASE 1-TABLE WORKSPACE SYNC SCHEMA
+const SUPABASE_SCHEMA_SQL = `-- WEBSTARTS CRM - SUPABASE 1-TABLE WORKSPACE SYNC SCHEMA
 -- Run this once in your Supabase SQL Editor (https://supabase.com/dashboard/project/_/sql):
 
-create table if not exists samyoj_workspace (
-  id text primary key,
-  leads jsonb default '[]'::jsonb,
-  tasks jsonb default '[]'::jsonb,
-  stages jsonb default '[]'::jsonb,
-  updated_at timestamptz default now()
+create table if not exists webstarts_workspace (
+  id text primary key default 'primary_workspace',
+  leads jsonb not null default '[]'::jsonb,
+  stages jsonb not null default '[]'::jsonb,
+  tasks jsonb not null default '[]'::jsonb,
+  updated_at timestamptz not null default now()
 );
 
 -- Enable Row Level Security (RLS)
-alter table samyoj_workspace enable row level security;
+alter table webstarts_workspace enable row level security;
 
 -- Allow personal read/write access via public anon key
-create policy "Allow anon access" on samyoj_workspace
+create policy "Allow anon access" on webstarts_workspace
   for all
   using (true)
   with check (true);
@@ -4044,18 +4047,27 @@ async function syncWithSupabase() {
   };
 
   const payload = {
-    id: 'samyoj_workspace',
+    id: 'primary_workspace',
     leads: state.leads,
     tasks: state.tasks,
     stages: state.stages,
     updated_at: new Date().toISOString()
   };
 
-  const res = await fetch(`${cleanUrl}/rest/v1/samyoj_workspace?on_conflict=id`, {
+  let res = await fetch(`${cleanUrl}/rest/v1/webstarts_workspace?on_conflict=id`, {
     method: 'POST',
     headers,
     body: JSON.stringify(payload)
   });
+
+  // Fallback if user previously created samyoj_workspace
+  if (!res.ok && res.status === 404) {
+    res = await fetch(`${cleanUrl}/rest/v1/samyoj_workspace?on_conflict=id`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ ...payload, id: 'samyoj_workspace' })
+    });
+  }
 
   if (!res.ok) {
     const txt = await res.text();

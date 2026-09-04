@@ -1,10 +1,10 @@
 /* ==========================================================================
-   SAMYOJ SALES BOARD - PRODUCTION STYLESHEET
+   WEBSTARTS CRM - PRODUCTION STYLESHEET
    Clean, Minimal, Operator-First Design System (No AI Fluff / 2026 Standards)
    ========================================================================== */
 
 :root {
-  /* Color Palette - Samyoj Green & Warm Neutral */
+  /* Color Palette - WebStarts Emerald & Warm Neutral */
   --bg-app: #F8FAF9;
   --bg-surface: #FFFFFF;
   --bg-surface-hover: #F1F5F3;
@@ -18,7 +18,7 @@
   --text-muted: #64748B;
   --text-inverse: #FFFFFF;
 
-  /* Brand Colors (Samyoj Mint/Emerald) */
+  /* Brand Colors (WebStarts Mint/Emerald) */
   --brand-primary: #059669;
   --brand-hover: #047857;
   --brand-light: #ECFDF5;
