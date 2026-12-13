@@ -1,0 +1,69 @@
+# ---------------------------------------------------------------------------
+# WebStarts website — local scratch/preview artefacts
+# ---------------------------------------------------------------------------
+
+# Throwaway preview harness and extracted HTML fragments
+_section.html
+_section-new.html
+preview-new.html
+team-preview/
+
+# One-off maintenance scripts used while rebuilding the mirror
+_mirror.py
+_merge_team_rows.py
+_restack_cards.py
+_reformat_bottom_cards.py
+_verify_shivam.py
+
+# Local comparison images / debug output
+_headcompare.png
+*.log
+
+# ---------------------------------------------------------------------------
+# Mirrored third-party / vendor assets — NOT part of the website changes.
+# These are copies of the live site's theme bundles and are intentionally
+# kept out of version control.
+# ---------------------------------------------------------------------------
+downloaded_assets/
+pages/
+css/
+site.webmanifest
+
+# Mirrored profile/gallery images from the live site. The two photographs
+# supplied by the site owner are re-included explicitly below.
+downloaded_images/*
+!downloaded_images/BusinessDev_shivamDave.jpeg
+!downloaded_images/Intern_shrijaTripathi.jpeg
+
+# Local snapshot backups taken while editing (git history supersedes these)
+index.original.html
+index.before-merge.html
+index.before-restack.html
+index.before-reformat.html
+
+# ---------------------------------------------------------------------------
+# Editor / OS noise
+# ---------------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# ---------------------------------------------------------------------------
+# Secrets — must never be committed
+# ---------------------------------------------------------------------------
+.env
+.env.*
+*.pem
+*.key
+id_rsa*
+credentials*
+
+# ---------------------------------------------------------------------------
+# Dependencies / build output
+# ---------------------------------------------------------------------------
+node_modules/
+dist/
+build/
+*.tmp
