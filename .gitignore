@@ -14,26 +14,18 @@ _merge_team_rows.py
 _restack_cards.py
 _reformat_bottom_cards.py
 _verify_shivam.py
+_techcheck.py
+
+# Browser automation profiles, captured screenshots and scratch downloads
+_chromeprof*/
+_shots/
+_tmp_*
 
 # Local comparison images / debug output
 _headcompare.png
 *.log
 
-# ---------------------------------------------------------------------------
-# Mirrored third-party / vendor assets — NOT part of the website changes.
-# These are copies of the live site's theme bundles and are intentionally
-# kept out of version control.
-# ---------------------------------------------------------------------------
-downloaded_assets/
-pages/
-css/
-site.webmanifest
-
-# Mirrored profile/gallery images from the live site. The two photographs
-# supplied by the site owner are re-included explicitly below.
-downloaded_images/*
-!downloaded_images/BusinessDev_shivamDave.jpeg
-!downloaded_images/Intern_shrijaTripathi.jpeg
+# Website pages, styles and assets are tracked normally.
 
 # Local snapshot backups taken while editing (git history supersedes these)
 index.original.html
