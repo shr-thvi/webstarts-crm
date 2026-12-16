@@ -22,3 +22,7 @@ yarn-error.log*
 .env
 .env.local
 .env.*.local
+
+# Nested local checkout of the same project (not a submodule)
+webstarts-crm-main/
+.tmp/
